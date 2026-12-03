@@ -585,4 +585,20 @@ export const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     fontSize: 13,
   },
+  cancelBtn: {
+    marginTop: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: `${COLORS.danger}40`,
+    backgroundColor: `${COLORS.danger}10`,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelBtnText: {
+    color: COLORS.danger,
+    fontSize: 14,
+    fontWeight: "700",
+  },
 });

@@ -156,6 +156,17 @@ export default function ConsultationDetailScreen() {
   const diagnosticReport = consultation?.diagnostic_report ?? null;
   const maintenanceLogs = consultation?.maintenance_logs ?? [];
   const hasVerifiedLog = maintenanceLogs.length > 0;
+  const canCancelConsultation = Boolean(
+    isRider &&
+    consultation &&
+    (consultation.status === "pending" ||
+      consultation.status === "accepted" ||
+      (consultation.status === "ongoing" && !hasVerifiedLog)),
+  );
+
+  const isCancelLockedByWork = Boolean(
+    isRider && consultation?.status === "ongoing" && hasVerifiedLog,
+  );
 
   const syncDashboardCaches = useCallback(async () => {
     await Promise.all([
@@ -601,6 +612,13 @@ export default function ConsultationDetailScreen() {
       );
       return;
     }
+    if (reason.length > 1000) {
+      Alert.alert(
+        "Reason Too Long",
+        "Your cancellation reason cannot exceed 1000 characters.",
+      );
+      return;
+    }
     if (!consultation || cancelling) return;
 
     setCancelling(true);
@@ -608,6 +626,7 @@ export default function ConsultationDetailScreen() {
       await consultationApi.cancel(consultation.id, reason);
       setCancelModalVisible(false);
       setCancellationReason("");
+      await syncDashboardCaches();
       Alert.alert("Request Cancelled", "Your SOS request has been cancelled.", [
         { text: "OK", onPress: handleGoBack },
       ]);
@@ -616,18 +635,43 @@ export default function ConsultationDetailScreen() {
         "Cancellation Failed",
         err?.response?.data?.message || "Unable to cancel this request.",
       );
+
+      // Refresh in case the mechanic logged maintenance work or completed the job.
+      try {
+        const fresh = await fetchConsultation();
+        setConsultation(fresh);
+        if (fresh.status !== "accepted" && fresh.status !== "ongoing") {
+          setCancelModalVisible(false);
+        }
+      } catch {
+        // Ignore refresh error
+      }
     } finally {
       setCancelling(false);
     }
   };
 
   const handleCancelRequest = () => {
-    if (
-      !consultation ||
-      !isRider ||
-      !["pending", "accepted"].includes(consultation.status) ||
-      cancelling
-    ) {
+    if (!consultation || !canCancelConsultation || cancelling) {
+      return;
+    }
+
+    if (consultation.status === "ongoing") {
+      Alert.alert(
+        "Cancel Ongoing Consultation?",
+        "Your mechanic has already arrived and started this consultation. You can still cancel before any repair work is logged, but the agreed diagnostic fee may still apply and your reason will be recorded for review.",
+        [
+          { text: "Keep Request", style: "cancel" },
+          {
+            text: "Proceed to Cancel",
+            style: "destructive",
+            onPress: () => {
+              setCancellationReason("");
+              setCancelModalVisible(true);
+            },
+          },
+        ],
+      );
       return;
     }
 
@@ -662,6 +706,7 @@ export default function ConsultationDetailScreen() {
             setCancelling(true);
             try {
               await consultationApi.cancel(consultation.id);
+              await syncDashboardCaches();
               Alert.alert(
                 "Request Cancelled",
                 "Your request has been cancelled.",
@@ -1382,19 +1427,46 @@ export default function ConsultationDetailScreen() {
         )}
 
         {/* ================= RIDER CANCEL BUTTON ================= */}
-        {isRider && ["pending", "accepted"].includes(consultation.status) && (
+        {canCancelConsultation && (
           <TouchableOpacity
-            style={[styles.dangerOutlineBtn, cancelling && styles.disabledBtn]}
-            disabled={cancelling}
+            style={styles.cancelBtn}
             onPress={handleCancelRequest}
-            activeOpacity={0.85}
+            disabled={cancelling}
           >
             {cancelling ? (
-              <ActivityIndicator color={COLORS.danger} />
+              <ActivityIndicator size="small" color={COLORS.danger} />
             ) : (
-              <Text style={styles.dangerOutlineText}>Cancel Request</Text>
+              <Text style={styles.cancelBtnText}>
+                {consultation.status === "ongoing"
+                  ? "Cancel Ongoing Consultation"
+                  : "Cancel Request"}
+              </Text>
             )}
           </TouchableOpacity>
+        )}
+
+        {isCancelLockedByWork && (
+          <View
+            style={{
+              marginTop: 12,
+              padding: 12,
+              borderRadius: 12,
+              backgroundColor: `${COLORS.warning}15`,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <Ionicons
+              name="lock-closed-outline"
+              size={16}
+              color={COLORS.warning}
+            />
+            <Text style={{ flex: 1, fontSize: 12, color: COLORS.textMuted }}>
+              Repair work has already been logged for this consultation, so
+              cancellation is locked.
+            </Text>
+          </View>
         )}
       </ScrollView>
 
