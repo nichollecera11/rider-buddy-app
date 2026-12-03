@@ -1,12 +1,31 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useState } from "react";
+import {
+  Alert,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { WorkspaceSwitcherCard } from "../../components/WorkspaceSwitcherCard";
 import { COLORS } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 import { styles } from "../../styles/profile.styles";
 
 export default function ProfileScreen() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshMe } = useAuth();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refreshMe();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -30,6 +49,13 @@ export default function ProfileScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={COLORS.accentPurple}
+          />
+        }
       >
         {/* Header Title */}
         <Text style={styles.headerTitle}>Rider Profile</Text>
@@ -49,6 +75,9 @@ export default function ProfileScreen() {
             </View>
           </View>
         </View>
+
+        {/* Dual-Mode Workspace Switcher */}
+        <WorkspaceSwitcherCard />
 
         {/* Account Quick Links */}
         <Text style={styles.sectionTitle}>Account Settings</Text>

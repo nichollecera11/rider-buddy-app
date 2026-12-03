@@ -14,15 +14,13 @@ import { queryClient } from "../api/queryClient";
 import { COLORS } from "../constants/theme";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 
-// Prevent splash screen from hiding before auth state hydration and font loading
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
-  const { token, isInitializing } = useAuth();
+  const { token, isInitializing, activeMode, capabilities } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
-  // Load Plus Jakarta Sans font weights
   const [fontsLoaded] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -32,23 +30,51 @@ function RootLayoutNav() {
   });
 
   useEffect(() => {
-    // Wait until both auth session is restored and fonts are loaded
     if (isInitializing || !fontsLoaded) return;
-    // Hide splash screen smoothly
+
     SplashScreen.hideAsync();
 
-    const inAuthGroup = segments[0] === "(auth)";
+    const rootSegment = segments[0] as string;
+    const inAuthGroup = rootSegment === "(auth)";
+    const inRiderGroup = rootSegment === "(tabs)";
+    const inMechanicGroup = rootSegment === "(mechanic)";
+    const canUseMechanic = capabilities.can_use_mechanic_mode;
 
     if (!token && !inAuthGroup) {
-      // Redirect to login if user is unauthenticated
       router.replace("/(auth)/login");
-    } else if (token && inAuthGroup) {
-      // Redirect to main tabs if already logged in
-      router.replace("/(tabs)");
+      return;
     }
-  }, [token, isInitializing, fontsLoaded, segments]);
 
-  // Keep splash screen active while preparing
+    if (token && inAuthGroup) {
+      router.replace(
+        activeMode === "mechanic" && canUseMechanic
+          ? ("/(mechanic)" as any)
+          : "/(tabs)",
+      );
+      return;
+    }
+
+    if (
+      token &&
+      inMechanicGroup &&
+      (!canUseMechanic || activeMode !== "mechanic")
+    ) {
+      router.replace("/(tabs)");
+      return;
+    }
+
+    if (token && inRiderGroup && activeMode === "mechanic" && canUseMechanic) {
+      router.replace("/(mechanic)" as any);
+    }
+  }, [
+    token,
+    isInitializing,
+    fontsLoaded,
+    segments,
+    activeMode,
+    capabilities.can_use_mechanic_mode,
+  ]);
+
   if (isInitializing || !fontsLoaded) {
     return null;
   }

@@ -1,8 +1,6 @@
 import axios from "axios";
 import { storage } from "../utils/storage";
 
-// Use your PC's IPv4 address (run `ipconfig`) and the port Laravel runs on.
-// If your PC reconnects to the Wi-Fi and the address changes, this is the one line to edit.
 export const API_BASE_URL = "http://192.168.100.6:8000/api";
 
 const client = axios.create({
@@ -14,7 +12,6 @@ const client = axios.create({
   timeout: 10000,
 });
 
-// Attach the Bearer token to every outgoing request
 client.interceptors.request.use(async (config) => {
   const token = await storage.getToken();
   if (token) {
@@ -23,15 +20,16 @@ client.interceptors.request.use(async (config) => {
   return config;
 });
 
-// AuthContext registers a function here that clears its state and sends the user to login.
-// It is set and cleared in one place, so it can never pile up during hot reloads.
 let onSessionEnded: (() => void) | null = null;
+let onMechanicAccessRevoked: (() => void) | null = null;
 
 export function setSessionEndedHandler(handler: (() => void) | null) {
   onSessionEnded = handler;
 }
 
-// Registered once, at module level
+export function setMechanicAccessRevokedHandler(handler: (() => void) | null) {
+  onMechanicAccessRevoked = handler;
+}
 
 client.interceptors.response.use(
   (response) => response,
@@ -44,6 +42,7 @@ client.interceptors.response.use(
     });
 
     const status: number | undefined = error.response?.status;
+    const errorCode: string | undefined = error.response?.data?.error_code;
     const message: string = String(error.response?.data?.message ?? "");
     const isLoginCall = String(error.config?.url ?? "").includes("/login");
 
@@ -55,6 +54,18 @@ client.interceptors.response.use(
     if (sessionEnded) {
       await storage.clearSession();
       onSessionEnded?.();
+      return Promise.reject(error);
+    }
+
+    // If Mechanic Mode access is denied/revoked, fall back to Rider Mode without logging out
+    const mechanicRevoked =
+      status === 403 &&
+      (errorCode === "MECHANIC_PROFILE_REQUIRED" ||
+        errorCode === "MECHANIC_NOT_VERIFIED");
+
+    if (mechanicRevoked) {
+      await storage.setMode("rider");
+      onMechanicAccessRevoked?.();
     }
 
     return Promise.reject(error);

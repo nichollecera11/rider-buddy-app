@@ -1,0 +1,588 @@
+import { StyleSheet } from "react-native";
+import { COLORS, FONTS, RADIUS, SPACING } from "../constants/theme";
+
+export const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.bgLight,
+  },
+  centered: {
+    flex: 1,
+    backgroundColor: COLORS.bgLight,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: SPACING.lg,
+  },
+  loadingText: {
+    marginTop: 12,
+    color: COLORS.textMuted,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+  },
+  errorText: {
+    color: COLORS.danger,
+    fontFamily: FONTS.semiBold,
+    fontSize: 14,
+    textAlign: "center",
+  },
+
+  // Top Header
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 12,
+    backgroundColor: COLORS.bgLight,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topBarCenter: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+  topEyebrow: {
+    color: COLORS.accentPurple,
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    letterSpacing: 1.2,
+  },
+  topTitle: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.extraBold,
+    fontSize: 17,
+    letterSpacing: -0.3,
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+  },
+  statusBadgeText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 11,
+    textTransform: "uppercase",
+  },
+
+  scrollContent: {
+    padding: SPACING.md,
+    paddingBottom: 44,
+  },
+
+  // Progress Stepper
+  stepperCard: {
+    backgroundColor: COLORS.darkBg,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.md,
+    marginBottom: 14,
+  },
+  stepperRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  stepItem: {
+    alignItems: "center",
+    flex: 1,
+  },
+  stepDot: {
+    width: 24,
+    height: 24,
+    borderRadius: RADIUS.full,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepDotActive: {
+    backgroundColor: COLORS.primary,
+  },
+  stepDotDone: {
+    backgroundColor: COLORS.success,
+  },
+  stepDotText: {
+    color: COLORS.textLight,
+    fontFamily: FONTS.extraBold,
+    fontSize: 11,
+  },
+  stepDotTextActive: {
+    color: COLORS.darkBg,
+  },
+  stepLabel: {
+    color: "rgba(255,255,255,0.55)",
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+    marginTop: 6,
+  },
+  stepLabelActive: {
+    color: COLORS.primary,
+  },
+  stepLabelDone: {
+    color: COLORS.textLight,
+  },
+
+  // Generic Cards
+  card: {
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: SPACING.md,
+    marginBottom: 14,
+  },
+  cardDark: {
+    backgroundColor: COLORS.darkBg,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.md,
+    marginBottom: 14,
+  },
+  cardHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  cardEyebrow: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+  },
+  cardEyebrowLight: {
+    color: COLORS.primary,
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+  },
+  cardTitle: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.extraBold,
+    fontSize: 16,
+    letterSpacing: -0.2,
+  },
+  cardTitleLight: {
+    color: COLORS.textLight,
+    fontFamily: FONTS.extraBold,
+    fontSize: 17,
+    marginTop: 4,
+  },
+  bodyText: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.medium,
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 6,
+  },
+  bodyTextLight: {
+    color: "rgba(255,255,255,0.78)",
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 6,
+  },
+  metaText: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  feeText: {
+    color: COLORS.accentPurple,
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+  },
+  typePillSos: {
+    backgroundColor: "rgba(244, 67, 54, 0.14)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  typePillStandard: {
+    backgroundColor: COLORS.softPurple,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  typeTextSos: {
+    color: COLORS.danger,
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+  },
+  typeTextStandard: {
+    color: COLORS.accentPurple,
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+  },
+  infoGrid: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 14,
+  },
+  infoTile: {
+    flex: 1,
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 13,
+  },
+
+  // Map / Location Strip
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+  },
+  locationLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+  locationText: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.semiBold,
+    fontSize: 12,
+    flex: 1,
+  },
+  mapsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: COLORS.softPurple,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+  },
+  mapsBtnText: {
+    color: COLORS.accentPurple,
+    fontFamily: FONTS.bold,
+    fontSize: 11,
+  },
+
+  // QR Box
+  qrBox: {
+    alignItems: "center",
+    marginTop: 16,
+    padding: 16,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.bgCanvas,
+  },
+  qrCountdown: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+    marginTop: 12,
+  },
+  tokenPreview: {
+    marginTop: 8,
+    color: COLORS.textMuted,
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    textAlign: "center",
+  },
+  pendingScanBanner: {
+    marginTop: 16,
+    padding: 14,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.softPurple,
+    borderWidth: 1,
+    borderColor: COLORS.accentPurple,
+  },
+  waitingBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 12,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    backgroundColor: "rgba(255,214,41,0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(255,214,41,0.35)",
+  },
+  waitingText: {
+    flex: 1,
+    color: COLORS.primary,
+    fontFamily: FONTS.semiBold,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+
+  // Diagnostic & Maintenance Forms
+  label: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  input: {
+    backgroundColor: COLORS.bgCanvas,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    color: COLORS.textDark,
+    fontFamily: FONTS.medium,
+    fontSize: 14,
+  },
+  textarea: {
+    minHeight: 88,
+    textAlignVertical: "top",
+  },
+  rowTwo: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  colHalf: {
+    flex: 1,
+  },
+  chipRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 2,
+  },
+  chip: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    backgroundColor: COLORS.bgCanvas,
+    alignItems: "center",
+  },
+  chipActive: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.darkBg,
+  },
+  chipText: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    textTransform: "capitalize",
+  },
+  chipTextActive: {
+    color: COLORS.primary,
+  },
+
+  // Existing Log Items
+  logItem: {
+    marginTop: 10,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.bgCanvas,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  logTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  logService: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+    flex: 1,
+  },
+  logCost: {
+    color: COLORS.accentPurple,
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+  },
+  verifiedPill: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(76, 175, 80, 0.14)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+    marginTop: 6,
+  },
+  verifiedPillText: {
+    color: COLORS.success,
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+  },
+  severityPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  severityText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    textTransform: "uppercase",
+  },
+
+  // Buttons
+  primaryGoldBtn: {
+    marginTop: 14,
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.full,
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  primaryGoldBtnText: {
+    color: COLORS.darkBg,
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+  },
+  primaryPurpleBtn: {
+    marginTop: 14,
+    backgroundColor: COLORS.accentPurple,
+    borderRadius: RADIUS.full,
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  primaryPurpleBtnText: {
+    color: COLORS.textLight,
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+  },
+  secondaryOutlineBtn: {
+    marginTop: 14,
+    borderRadius: RADIUS.full,
+    height: 46,
+    borderWidth: 1,
+    borderColor: COLORS.accentPurple,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 6,
+  },
+  secondaryOutlineText: {
+    color: COLORS.accentPurple,
+    fontFamily: FONTS.bold,
+    fontSize: 13,
+  },
+  completeBtn: {
+    marginTop: 12,
+    backgroundColor: COLORS.success,
+    borderRadius: RADIUS.full,
+    height: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  completeBtnText: {
+    color: COLORS.textLight,
+    fontFamily: FONTS.extraBold,
+    fontSize: 15,
+  },
+  dangerOutlineBtn: {
+    marginTop: 10,
+    borderRadius: RADIUS.full,
+    height: 48,
+    borderWidth: 1,
+    borderColor: COLORS.danger,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dangerOutlineText: {
+    color: COLORS.danger,
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 14,
+  },
+  halfBtn: {
+    flex: 1,
+    marginTop: 0,
+  },
+  disabledBtn: {
+    opacity: 0.5,
+  },
+  lockHint: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 8,
+    lineHeight: 18,
+  },
+
+  // Cancel Modal
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    padding: SPACING.lg,
+  },
+  modalCard: {
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.xl,
+    padding: 20,
+  },
+  modalTitle: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.extraBold,
+    fontSize: 18,
+  },
+  modalSubtitle: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 6,
+    marginBottom: 14,
+  },
+  charCount: {
+    textAlign: "right",
+    color: COLORS.textMuted,
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    marginTop: 6,
+    marginBottom: 14,
+  },
+  dangerSolidBtn: {
+    backgroundColor: COLORS.danger,
+    borderRadius: RADIUS.full,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  dangerSolidText: {
+    color: COLORS.textLight,
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+  },
+  modalCancelLink: {
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  modalCancelText: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.bold,
+    fontSize: 13,
+  },
+});

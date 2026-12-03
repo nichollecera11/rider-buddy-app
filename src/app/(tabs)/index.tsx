@@ -1,18 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import api from "../../api/client";
+import {
+  AppSidebarDrawer,
+  DrawerNavGroup,
+} from "../../components/AppSidebarDrawer";
 import { COLORS } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 import { styles } from "../../styles/home.styles";
@@ -128,11 +124,6 @@ export default function HomeScreen() {
     })}`;
   };
 
-  const closeDrawerAndNavigate = (route: string) => {
-    setSidebarVisible(false);
-    router.push(route as any);
-  };
-
   const switchMotorcycle = () => {
     if (motorcycles.length < 2) {
       router.push("/(tabs)/garage");
@@ -175,7 +166,7 @@ export default function HomeScreen() {
     },
   ];
 
-  const drawerGroups = [
+  const drawerGroups: DrawerNavGroup[] = [
     {
       title: "YOUR RIDER BUDDY",
       items: [
@@ -258,234 +249,12 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Light Sidebar */}
-      <Modal
+      {/* Reusable Dual-Mode Sidebar */}
+      <AppSidebarDrawer
         visible={sidebarVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSidebarVisible(false)}
-      >
-        <View
-          style={{
-            flex: 1,
-            flexDirection: "row",
-            backgroundColor: "rgba(24,22,27,0.45)",
-          }}
-        >
-          <View
-            style={{
-              width: "82%",
-              maxWidth: 360,
-              height: "100%",
-              backgroundColor: COLORS.cardWhite,
-              paddingTop: 18,
-              paddingHorizontal: 20,
-              paddingBottom: 20,
-            }}
-          >
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ flexGrow: 1 }}
-            >
-              {/* Profile summary */}
-              <TouchableOpacity
-                onPress={() => closeDrawerAndNavigate("/(tabs)/profile")}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  paddingVertical: 18,
-                  borderBottomWidth: 1,
-                  borderBottomColor: COLORS.borderLight,
-                  marginBottom: 22,
-                }}
-              >
-                <View
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 24,
-                    backgroundColor: "#FFF3B0",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginRight: 12,
-                  }}
-                >
-                  <Ionicons
-                    name="person-outline"
-                    size={25}
-                    color={COLORS.accentPurple}
-                  />
-                </View>
-
-                <View style={{ flex: 1 }}>
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      color: COLORS.textDark,
-                      fontSize: 16,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {user?.name || "Rider"}
-                  </Text>
-
-                  <Text
-                    style={{
-                      color: COLORS.textMuted,
-                      fontSize: 12,
-                      marginTop: 4,
-                    }}
-                  >
-                    View and manage your profile
-                  </Text>
-                </View>
-
-                <Ionicons
-                  name="chevron-forward"
-                  size={18}
-                  color={COLORS.textMuted}
-                />
-              </TouchableOpacity>
-
-              {/* Navigation groups */}
-              {drawerGroups.map((group) => (
-                <View key={group.title} style={{ marginBottom: 24 }}>
-                  <Text
-                    style={{
-                      color: COLORS.textMuted,
-                      fontSize: 10,
-                      fontWeight: "800",
-                      letterSpacing: 1.2,
-                      marginBottom: 10,
-                    }}
-                  >
-                    {group.title}
-                  </Text>
-
-                  {group.items.map((item) => (
-                    <TouchableOpacity
-                      key={item.label}
-                      onPress={() => closeDrawerAndNavigate(item.route)}
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingVertical: 14,
-                        paddingHorizontal: 12,
-                        marginBottom: 4,
-                        borderRadius: 12,
-                      }}
-                    >
-                      <Ionicons
-                        name={item.icon as any}
-                        size={21}
-                        color={COLORS.accentPurple}
-                      />
-
-                      <Text
-                        style={{
-                          color: COLORS.textDark,
-                          fontSize: 14,
-                          fontWeight: "600",
-                          marginLeft: 14,
-                          flex: 1,
-                        }}
-                      >
-                        {item.label}
-                      </Text>
-
-                      <Ionicons
-                        name="chevron-forward"
-                        size={15}
-                        color={COLORS.textMuted}
-                      />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              ))}
-
-              {/* Small brand card */}
-              <View
-                style={{
-                  backgroundColor: "#FFF8D9",
-                  borderRadius: 16,
-                  padding: 16,
-                  marginTop: "auto",
-                  marginBottom: 18,
-                }}
-              >
-                <Ionicons
-                  name="shield-checkmark-outline"
-                  size={25}
-                  color={COLORS.accentPurple}
-                />
-
-                <Text
-                  style={{
-                    color: COLORS.textDark,
-                    fontSize: 14,
-                    fontWeight: "800",
-                    marginTop: 10,
-                  }}
-                >
-                  Ride with confidence
-                </Text>
-
-                <Text
-                  style={{
-                    color: COLORS.textMuted,
-                    fontSize: 12,
-                    lineHeight: 18,
-                    marginTop: 4,
-                  }}
-                >
-                  Keep your motorcycle details updated and know where to find
-                  roadside assistance.
-                </Text>
-              </View>
-            </ScrollView>
-
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderTopColor: COLORS.borderLight,
-                paddingTop: 14,
-              }}
-            >
-              <TouchableOpacity
-                onPress={() => setSidebarVisible(false)}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  paddingVertical: 12,
-                }}
-              >
-                <Ionicons
-                  name="close-outline"
-                  size={20}
-                  color={COLORS.textMuted}
-                />
-                <Text
-                  style={{
-                    color: COLORS.textMuted,
-                    fontSize: 13,
-                    fontWeight: "700",
-                    marginLeft: 8,
-                  }}
-                >
-                  Close menu
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <Pressable
-            style={{ flex: 1 }}
-            accessibilityLabel="Close navigation menu"
-            onPress={() => setSidebarVisible(false)}
-          />
-        </View>
-      </Modal>
+        onClose={() => setSidebarVisible(false)}
+        groups={drawerGroups}
+      />
 
       {/* Home content */}
       <ScrollView
