@@ -1,10 +1,11 @@
 import type {
-    ConsultationDetail,
-    DiagnosticReport,
-    DiagnosticReportPayload,
-    MaintenanceLog,
-    MaintenanceLogPayload,
-    PendingQrScan,
+  ConsultationDetail,
+  DiagnosticReport,
+  DiagnosticReportPayload,
+  MaintenanceLog,
+  MaintenanceLogPayload,
+  PendingQrScan,
+  UpdateLocationPayload,
 } from "../types/consultation";
 import client from "./client";
 
@@ -107,6 +108,16 @@ export const consultationApi = {
 
   async complete(id: number): Promise<ConsultationDetail> {
     const response = await client.post(`/consultations/${id}/complete`);
+    return response.data.data;
+  },
+  async updateLocation(
+    id: number,
+    payload: UpdateLocationPayload,
+  ): Promise<ConsultationDetail> {
+    const response = await client.patch(
+      `/consultations/${id}/location`,
+      payload,
+    );
     return response.data.data;
   },
 };

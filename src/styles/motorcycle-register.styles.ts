@@ -1,233 +1,305 @@
 import { StyleSheet } from "react-native";
-import { COLORS, RADIUS, SPACING } from "../constants/theme";
+import { COLORS, FONTS, RADIUS, SPACING } from "../constants/theme";
 
 export const motorcycleRegisterStyles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
   container: {
     flex: 1,
     backgroundColor: COLORS.bgLight,
   },
+
+  flex: {
+    flex: 1,
+  },
+
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: SPACING.four,
-    paddingVertical: SPACING.two,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+    backgroundColor: COLORS.bgLight,
   },
+
   backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  backText: {
-    color: COLORS.darkBg,
-    fontSize: 34,
-    fontWeight: "500",
-  },
-  topTitle: {
-    color: COLORS.textDark,
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  scrollContent: {
-    padding: SPACING.four,
-    paddingBottom: 50,
-  },
-  pageTitle: {
-    color: COLORS.textDark,
-    fontSize: 24,
-    fontWeight: "900",
-  },
-  subtitle: {
-    color: COLORS.textMuted,
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: SPACING.xs,
-    marginBottom: SPACING.four,
-  },
-  section: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.full,
     backgroundColor: COLORS.cardWhite,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.four,
-    marginBottom: SPACING.three,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  sectionTitle: {
-    color: COLORS.accentPurple,
-    fontSize: 15,
-    fontWeight: "900",
-    marginBottom: SPACING.four,
+
+  backButtonPlaceholder: {
+    width: 38,
+    height: 38,
   },
-  field: {
-    marginBottom: SPACING.three,
-  },
-  label: {
+
+  topTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 16,
     color: COLORS.textDark,
-    fontSize: 12,
-    fontWeight: "700",
-    marginBottom: SPACING.xs,
+    letterSpacing: -0.3,
   },
+
+  scrollContent: {
+    padding: SPACING.md,
+    paddingBottom: 60,
+  },
+
+  headerEyebrow: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    letterSpacing: 1.2,
+    color: COLORS.accentPurple,
+    textTransform: "uppercase",
+  },
+
+  pageTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 25,
+    color: COLORS.textDark,
+    letterSpacing: -0.5,
+    marginTop: 2,
+  },
+
+  subtitle: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    color: COLORS.textMuted,
+    lineHeight: 19,
+    marginTop: 4,
+    marginBottom: SPACING.md,
+  },
+
+  // Form Sections
+  section: {
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+  },
+
+  sectionTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 15,
+    color: COLORS.textDark,
+    letterSpacing: -0.2,
+    marginBottom: 14,
+  },
+
+  field: {
+    marginBottom: 14,
+  },
+
+  label: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textDark,
+    marginBottom: 6,
+  },
+
   input: {
     height: 48,
+    backgroundColor: COLORS.bgLight,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.three,
+    paddingHorizontal: 14,
+    fontFamily: FONTS.medium,
+    fontSize: 14,
     color: COLORS.textDark,
-    fontSize: 13,
-    backgroundColor: COLORS.bgLight,
   },
+
   selectInput: {
     height: 48,
+    backgroundColor: COLORS.bgLight,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.three,
-    backgroundColor: COLORS.bgLight,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
+
   selectText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: 14,
     color: COLORS.textDark,
-    fontSize: 13,
-    fontWeight: "600",
   },
+
   placeholder: {
+    fontFamily: FONTS.medium,
     color: COLORS.textMuted,
-    fontWeight: "400",
   },
-  selectArrow: {
-    color: COLORS.accentPurple,
-    fontSize: 20,
-  },
+
+  // Choice Chips
   choiceContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: SPACING.two,
-    marginBottom: SPACING.four,
+    gap: 8,
+    marginBottom: 14,
   },
+
   choice: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.bgLight,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    borderRadius: RADIUS.full,
-    paddingHorizontal: SPACING.three,
-    paddingVertical: SPACING.two,
-    backgroundColor: COLORS.bgLight,
   },
+
   choiceSelected: {
-    backgroundColor: COLORS.softPurple,
-    borderColor: COLORS.accentPurple,
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.darkBg,
   },
+
   choiceText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
     color: COLORS.textMuted,
-    fontSize: 11,
-    fontWeight: "700",
   },
+
   choiceTextSelected: {
-    color: COLORS.accentPurple,
+    color: COLORS.primary,
   },
+
+  // Switches
   switchRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: SPACING.three,
+    paddingVertical: 10,
+    gap: 12,
+  },
+
+  switchRowBorder: {
     borderTopWidth: 1,
     borderTopColor: COLORS.borderLight,
+    marginTop: 6,
+    paddingTop: 14,
   },
+
   switchTextContainer: {
     flex: 1,
-    paddingRight: SPACING.two,
   },
+
   switchTitle: {
+    fontFamily: FONTS.bold,
+    fontSize: 14,
     color: COLORS.textDark,
-    fontSize: 12,
-    fontWeight: "800",
   },
+
   switchDescription: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
     color: COLORS.textMuted,
-    fontSize: 10,
-    marginTop: SPACING.xs,
+    marginTop: 2,
+    lineHeight: 17,
   },
+
+  // Submit Button
   submitButton: {
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.four,
+    borderRadius: RADIUS.full,
+    height: 54,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 52,
-    marginTop: SPACING.two,
+    gap: 8,
+    marginTop: SPACING.sm,
   },
-  disabledButton: {
+
+  submitButtonDisabled: {
     opacity: 0.65,
   },
+
   submitButtonText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 15,
     color: COLORS.darkBg,
-    fontSize: 14,
-    fontWeight: "900",
+    letterSpacing: -0.2,
   },
-  footerNote: {
-    color: COLORS.textMuted,
-    textAlign: "center",
-    fontSize: 10,
-    marginTop: SPACING.three,
-  },
-  modalOverlay: {
+
+  // Brand Picker Modal
+  modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(20, 7, 30, 0.55)",
     justifyContent: "flex-end",
   },
-  modalContent: {
+
+  modalSheet: {
     backgroundColor: COLORS.cardWhite,
     borderTopLeftRadius: RADIUS.xl,
     borderTopRightRadius: RADIUS.xl,
-    padding: SPACING.four,
     maxHeight: "75%",
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.lg,
   },
+
   modalHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: SPACING.three,
-  },
-  modalTitle: {
-    color: COLORS.textDark,
-    fontSize: 16,
-    fontWeight: "900",
-  },
-  modalClose: {
-    color: COLORS.textMuted,
-    fontSize: 20,
-    padding: SPACING.xs,
-  },
-  loader: {
-    padding: SPACING.six,
-  },
-  emptyText: {
-    color: COLORS.textMuted,
-    textAlign: "center",
-    padding: SPACING.four,
-  },
-  brandItem: {
-    paddingVertical: SPACING.four,
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.md,
+    paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
   },
-  brandName: {
+
+  modalTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 17,
     color: COLORS.textDark,
-    fontSize: 14,
-    fontWeight: "600",
   },
-  brandCheck: {
-    color: COLORS.success,
-    fontSize: 18,
-    fontWeight: "900",
+
+  modalSearchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: SPACING.md,
+    marginTop: 12,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    height: 44,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.bgLight,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+
+  modalSearchInput: {
+    flex: 1,
+    fontFamily: FONTS.medium,
+    fontSize: 14,
+    color: COLORS.textDark,
+  },
+
+  brandItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+  },
+
+  brandItemText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: 15,
+    color: COLORS.textDark,
+  },
+
+  brandItemTextSelected: {
+    fontFamily: FONTS.extraBold,
+    color: COLORS.accentPurple,
   },
 });

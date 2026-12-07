@@ -1,18 +1,19 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    Pressable,
-    ScrollView,
-    Switch,
-    Text,
-    TextInput,
-    View
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -68,6 +69,7 @@ function FormField({
 
 export default function RegisterMotorcycleScreen() {
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [brandSearch, setBrandSearch] = useState("");
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
   const [brandModalVisible, setBrandModalVisible] = useState(false);
 
@@ -107,6 +109,12 @@ export default function RegisterMotorcycleScreen() {
       setLoadingBrands(false);
     }
   }
+
+  const filteredBrands = useMemo(() => {
+    const query = brandSearch.trim().toLowerCase();
+    if (!query) return brands;
+    return brands.filter((brand) => brand.name.toLowerCase().includes(query));
+  }, [brands, brandSearch]);
 
   function selectOption(
     value: string,
@@ -237,18 +245,18 @@ export default function RegisterMotorcycleScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>‹</Text>
+            <Ionicons name="chevron-back" size={20} color={COLORS.textDark} />
           </Pressable>
 
           <Text style={styles.topTitle}>Register Motorcycle</Text>
-          <View style={styles.backButton} />
+          <View style={styles.backButtonPlaceholder} />
         </View>
 
         <ScrollView
@@ -256,6 +264,7 @@ export default function RegisterMotorcycleScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <Text style={styles.headerEyebrow}>NEW VEHICLE</Text>
           <Text style={styles.pageTitle}>Add Your Motorcycle</Text>
           <Text style={styles.subtitle}>
             Register your motorcycle to manage your garage and request roadside
@@ -281,7 +290,11 @@ export default function RegisterMotorcycleScreen() {
                 >
                   {selectedBrand?.name || "Select motorcycle brand"}
                 </Text>
-                <Text style={styles.selectArrow}>⌄</Text>
+                <Ionicons
+                  name="chevron-down"
+                  size={18}
+                  color={COLORS.textMuted}
+                />
               </Pressable>
             </View>
 
@@ -423,11 +436,11 @@ export default function RegisterMotorcycleScreen() {
               />
             </View>
 
-            <View style={styles.switchRow}>
+            <View style={[styles.switchRow, styles.switchRowBorder]}>
               <View style={styles.switchTextContainer}>
                 <Text style={styles.switchTitle}>Active Motorcycle</Text>
                 <Text style={styles.switchDescription}>
-                  Mark this motorcycle as currently in use.
+                  Mark this motorcycle as active in your garage.
                 </Text>
               </View>
 
@@ -443,75 +456,109 @@ export default function RegisterMotorcycleScreen() {
             </View>
           </View>
 
+          {/* SUBMIT CTA */}
           <Pressable
-            style={[styles.submitButton, submitting && styles.disabledButton]}
+            style={[
+              styles.submitButton,
+              submitting && styles.submitButtonDisabled,
+            ]}
             onPress={handleRegister}
             disabled={submitting}
           >
             {submitting ? (
               <ActivityIndicator color={COLORS.darkBg} />
             ) : (
-              <Text style={styles.submitButtonText}>Register Motorcycle</Text>
+              <>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color={COLORS.darkBg}
+                />
+                <Text style={styles.submitButtonText}>Register Motorcycle</Text>
+              </>
             )}
           </Pressable>
-
-          <Text style={styles.footerNote}>
-            Fields marked with * are required.
-          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* BRAND SELECTOR */}
+      {/* BRAND SELECTION MODAL */}
       <Modal
         visible={brandModalVisible}
         transparent
         animationType="slide"
         onRequestClose={() => setBrandModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setBrandModalVisible(false)}
+        >
+          <Pressable style={styles.modalSheet} onPress={() => {}}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Motorcycle Brand</Text>
-
+              <Text style={styles.modalTitle}>Select Brand</Text>
               <Pressable onPress={() => setBrandModalVisible(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Ionicons name="close" size={22} color={COLORS.textDark} />
               </Pressable>
+            </View>
+
+            <View style={styles.modalSearchBox}>
+              <Ionicons
+                name="search-outline"
+                size={18}
+                color={COLORS.textMuted}
+              />
+              <TextInput
+                style={styles.modalSearchInput}
+                value={brandSearch}
+                onChangeText={setBrandSearch}
+                placeholder="Search motorcycle brand..."
+                placeholderTextColor={COLORS.textMuted}
+              />
             </View>
 
             {loadingBrands ? (
               <ActivityIndicator
+                size="large"
                 color={COLORS.accentPurple}
-                style={styles.loader}
+                style={{ marginVertical: 32 }}
               />
             ) : (
               <FlatList
-                data={brands}
+                data={filteredBrands}
                 keyExtractor={(item) => String(item.id)}
                 keyboardShouldPersistTaps="handled"
-                ListEmptyComponent={
-                  <Text style={styles.emptyText}>
-                    No motorcycle brands available.
-                  </Text>
-                }
-                renderItem={({ item }) => (
-                  <Pressable
-                    style={styles.brandItem}
-                    onPress={() => {
-                      setSelectedBrand(item);
-                      setBrandModalVisible(false);
-                    }}
-                  >
-                    <Text style={styles.brandName}>{item.name}</Text>
-
-                    {selectedBrand?.id === item.id && (
-                      <Text style={styles.brandCheck}>✓</Text>
-                    )}
-                  </Pressable>
-                )}
+                renderItem={({ item }) => {
+                  const isSelected = selectedBrand?.id === item.id;
+                  return (
+                    <Pressable
+                      style={styles.brandItem}
+                      onPress={() => {
+                        setSelectedBrand(item);
+                        setBrandSearch("");
+                        setBrandModalVisible(false);
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.brandItemText,
+                          isSelected && styles.brandItemTextSelected,
+                        ]}
+                      >
+                        {item.name}
+                      </Text>
+                      {isSelected && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={20}
+                          color={COLORS.accentPurple}
+                        />
+                      )}
+                    </Pressable>
+                  );
+                }}
               />
             )}
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </SafeAreaView>
   );

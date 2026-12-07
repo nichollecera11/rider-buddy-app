@@ -5,11 +5,20 @@ import {
   MechanicDashboardData,
   MechanicOwnProfile,
   SendMechanicOtpResponse,
+  UpdateMechanicShopPayload,
   VerifyMechanicOtpResponse,
 } from "../types/mechanic";
 import client from "./client";
 
 export const mechanicApi = {
+  async updateShopProfile(
+    mechanicId: number,
+    payload: UpdateMechanicShopPayload,
+  ): Promise<MechanicOwnProfile> {
+    const response = await client.patch(`/mechanics/${mechanicId}`, payload);
+    return response.data.data;
+  },
+
   async getDashboard(): Promise<MechanicDashboardData> {
     const response = await client.get("/mechanic/dashboard");
     return response.data.data;

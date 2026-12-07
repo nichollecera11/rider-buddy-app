@@ -1,5 +1,7 @@
 import type { ConsultationStatus, ConsultationType } from "./mechanic";
 
+import type { Review } from "./review";
+
 export type DiagnosticSeverity = "minor" | "moderate" | "urgent";
 export type DiagnosticStatus = "draft" | "issued";
 
@@ -66,6 +68,8 @@ export interface ConsultationDetail {
     specialization?: string | null;
     shop_name?: string | null;
     contact_number?: string | null;
+    latitude?: number | string | null;
+    longitude?: number | string | null;
   } | null;
   motorcycle?: {
     id?: number;
@@ -76,6 +80,7 @@ export interface ConsultationDetail {
   } | null;
   diagnostic_report?: DiagnosticReport | null;
   maintenance_logs?: MaintenanceLog[];
+  review?: Review | null;
 }
 
 export interface DiagnosticReportPayload {
@@ -91,4 +96,9 @@ export interface MaintenanceLogPayload {
   description: string | null;
   odometer_reading: number;
   cost?: number | null;
+}
+export interface UpdateLocationPayload {
+  latitude: number;
+  longitude: number;
+  location_name?: string | null;
 }

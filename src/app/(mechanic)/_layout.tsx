@@ -51,6 +51,19 @@ export default function MechanicTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="wallet"
+        options={{
+          title: "Wallet",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="wallet-outline"
+              size={size}
+              color={COLORS.primary}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: "Profile",

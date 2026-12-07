@@ -1,5 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -11,7 +12,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import client from "../../api/client";
+import { AppSidebarDrawer } from "../../components/AppSidebarDrawer";
+import { RIDER_DRAWER_GROUPS } from "../../constants/navigation";
 import { COLORS } from "../../constants/theme";
+import { requestsStyles as styles } from "../../styles/requests.styles";
 
 type Consultation = {
   id: number;
@@ -25,12 +29,29 @@ type Consultation = {
     specialization?: string;
     shop_name?: string;
   } | null;
+  review?: {
+    id: number;
+    rating: number;
+    headline?: string | null;
+    comment?: string | null;
+  } | null;
   created_at?: string;
 };
 
+type FilterTab = "all" | "active" | "completed" | "cancelled";
+
+const FILTER_TABS: { key: FilterTab; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "active", label: "Active" },
+  { key: "completed", label: "Completed" },
+  { key: "cancelled", label: "Cancelled" },
+];
+
 export default function RequestsScreen() {
+  const [sidebarVisible, setSidebarVisible] = useState(false);
   const router = useRouter();
   const [requests, setRequests] = useState<Consultation[]>([]);
+  const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -48,7 +69,6 @@ export default function RequestsScreen() {
       const response = await client.get("/consultations");
       const payload = response.data;
 
-      // Support either { data: [...] } or a nested paginated response.
       const records = Array.isArray(payload.data)
         ? payload.data
         : Array.isArray(payload.data?.data)
@@ -58,14 +78,6 @@ export default function RequestsScreen() {
       if (!records) {
         throw new Error("Unexpected consultations response format.");
       }
-
-      console.log(
-        "Updated consultation statuses:",
-        records.map((item: Consultation) => ({
-          id: item.id,
-          status: item.status,
-        })),
-      );
 
       setRequests(records);
     } catch {
@@ -81,6 +93,21 @@ export default function RequestsScreen() {
       void loadRequests();
     }, [loadRequests]),
   );
+
+  const filteredRequests = useMemo(() => {
+    if (activeFilter === "all") return requests;
+
+    return requests.filter((item) => {
+      const normalized = item.status.toLowerCase();
+      if (activeFilter === "active") {
+        return ["pending", "accepted", "ongoing"].includes(normalized);
+      }
+      if (activeFilter === "completed") {
+        return normalized === "completed";
+      }
+      return ["cancelled", "canceled"].includes(normalized);
+    });
+  }, [requests, activeFilter]);
 
   const statusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -100,267 +127,300 @@ export default function RequestsScreen() {
     }
   };
 
+  const formatCreatedAt = (rawDate?: string) => {
+    if (!rawDate) return "";
+    const parsed = new Date(rawDate);
+    if (Number.isNaN(parsed.getTime())) return rawDate;
+    return parsed.toLocaleDateString("en-PH", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: COLORS.bgLight }}
-      edges={["top"]}
-    >
-      <View
-        style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 }}
-      >
-        <Text
-          style={{
-            fontSize: 12,
-            fontWeight: "800",
-            letterSpacing: 1.5,
-            color: COLORS.accentPurple,
-          }}
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      {/* HEADER */}
+      <View style={styles.headerLeft}>
+        <TouchableOpacity
+          accessibilityLabel="Open navigation menu"
+          onPress={() => setSidebarVisible(true)}
+          style={styles.menuBtn}
         >
-          RIDER BUDDY
-        </Text>
+          <Ionicons name="menu-outline" size={26} color={COLORS.textDark} />
+        </TouchableOpacity>
 
-        <Text
-          style={{
-            fontSize: 28,
-            fontWeight: "800",
-            color: COLORS.textDark,
-            marginTop: 6,
-          }}
-        >
-          My Requests
-        </Text>
-
-        <Text
-          style={{
-            fontSize: 14,
-            color: COLORS.textMuted,
-            marginTop: 5,
-          }}
-        >
-          Track your roadside assistance requests.
-        </Text>
-      </View>
-
-      {loading ? (
-        <View
-          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
-        >
-          <ActivityIndicator size="large" color={COLORS.accentPurple} />
-          <Text style={{ marginTop: 12, color: COLORS.textMuted }}>
-            Loading your requests...
+        <View style={styles.headerTextGroup}>
+          <Text style={styles.headerEyebrow}>SERVICE ACTIVITY</Text>
+          <Text style={styles.headerTitle}>My Requests</Text>
+          <Text style={styles.headerSubtitle}>
+            Track your roadside assistance and diagnostic requests
           </Text>
         </View>
+      </View>
+
+      {/* FILTER CHIPS */}
+      {!loading && !error && requests.length > 0 && (
+        <View style={styles.filterRow}>
+          {FILTER_TABS.map((tab) => {
+            const isSelected = activeFilter === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                activeOpacity={0.85}
+                onPress={() => setActiveFilter(tab.key)}
+                style={[
+                  styles.filterChip,
+                  isSelected && styles.filterChipActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    isSelected && styles.filterChipTextActive,
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
+
+      {/* BODY */}
+      {loading ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color={COLORS.accentPurple} />
+          <Text style={styles.loadingText}>Loading your requests...</Text>
+        </View>
       ) : error ? (
-        <View style={{ padding: 20, alignItems: "center" }}>
-          <Text style={{ color: COLORS.danger, textAlign: "center" }}>
-            {error}
-          </Text>
+        <View style={styles.errorCard}>
+          <Ionicons
+            name="cloud-offline-outline"
+            size={34}
+            color={COLORS.danger}
+          />
+          <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
+            activeOpacity={0.85}
             onPress={() => void loadRequests()}
-            style={{
-              marginTop: 16,
-              paddingHorizontal: 20,
-              paddingVertical: 12,
-              borderRadius: 12,
-              backgroundColor: COLORS.accentPurple,
-            }}
+            style={styles.retryBtn}
           >
-            <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>
-              Try Again
-            </Text>
+            <Text style={styles.retryBtnText}>Try Again</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <FlatList
-          data={requests}
+          data={filteredRequests}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 8,
-            paddingBottom: 110,
-            flexGrow: 1,
-          }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => void loadRequests(true)}
               tintColor={COLORS.accentPurple}
+              colors={[COLORS.accentPurple]}
             />
           }
           ListEmptyComponent={
-            <View style={{ alignItems: "center", paddingTop: 60 }}>
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: "700",
-                  color: COLORS.textDark,
-                }}
-              >
-                No requests yet
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons
+                  name="receipt-outline"
+                  size={28}
+                  color={COLORS.accentPurple}
+                />
+              </View>
+
+              <Text style={styles.emptyTitle}>
+                {activeFilter === "all"
+                  ? "No requests yet"
+                  : `No ${activeFilter} requests`}
               </Text>
-              <Text
-                style={{
-                  color: COLORS.textMuted,
-                  textAlign: "center",
-                  marginTop: 8,
-                  lineHeight: 21,
-                }}
-              >
-                Your roadside assistance requests will appear here.
+
+              <Text style={styles.emptySubtitle}>
+                {activeFilter === "all"
+                  ? "Need help on the road? Submit an SOS or diagnostic request to connect with a nearby mechanic."
+                  : "Switch filter tabs above to view your other service requests."}
               </Text>
+
+              {activeFilter === "all" && (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => router.push("/(tabs)/consults")}
+                  style={styles.emptyActionBtn}
+                >
+                  <Ionicons name="flash" size={16} color={COLORS.darkBg} />
+                  <Text style={styles.emptyActionBtnText}>
+                    Request Roadside Help
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() =>
-                router.push({
-                  pathname: "/consultation/[id]",
-                  params: { id: String(item.id) },
-                })
-              }
-              style={{
-                backgroundColor: COLORS.cardWhite,
-                borderRadius: 18,
-                borderWidth: 1,
-                borderColor: COLORS.borderLight,
-                padding: 16,
-                marginBottom: 12,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: "800",
-                    color: COLORS.textDark,
-                  }}
-                >
-                  Request #{item.id}
-                </Text>
+          renderItem={({ item }) => {
+            const badgeColor = statusColor(item.status);
+            const isSos =
+              item.consultation_type?.toLowerCase().includes("sos") ||
+              item.consultation_type?.toLowerCase().includes("emergency");
 
-                <View
-                  style={{
-                    backgroundColor: `${statusColor(item.status)}18`,
-                    borderRadius: 20,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: statusColor(item.status),
-                      fontSize: 12,
-                      fontWeight: "800",
-                      textTransform: "capitalize",
-                    }}
+            const mechanicSubline = [
+              item.mechanic?.specialization,
+              item.mechanic?.shop_name,
+            ]
+              .filter(Boolean)
+              .join(" • ");
+
+            return (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() =>
+                  router.push({
+                    pathname: "/consultation/[id]",
+                    params: { id: String(item.id) },
+                  })
+                }
+                style={styles.card}
+              >
+                <View style={styles.cardTopRow}>
+                  <View style={styles.cardTitleGroup}>
+                    <Text style={styles.requestId}>Request #{item.id}</Text>
+
+                    <View
+                      style={[styles.typePill, isSos && styles.typePillSos]}
+                    >
+                      <Text
+                        style={[
+                          styles.typePillText,
+                          isSos && styles.typePillTextSos,
+                        ]}
+                      >
+                        {item.consultation_type ?? "Consultation"}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: `${badgeColor}18` },
+                    ]}
                   >
-                    {item.status}
-                  </Text>
+                    <View
+                      style={[
+                        styles.statusDot,
+                        { backgroundColor: badgeColor },
+                      ]}
+                    />
+                    <Text style={[styles.statusText, { color: badgeColor }]}>
+                      {item.status}
+                    </Text>
+                  </View>
                 </View>
-              </View>
 
-              <Text
-                style={{
-                  color: COLORS.textMuted,
-                  fontSize: 12,
-                  marginTop: 8,
-                  textTransform: "uppercase",
-                }}
-              >
-                {item.consultation_type ?? "Consultation"}
-              </Text>
-
-              <Text
-                style={{
-                  color: COLORS.textDark,
-                  fontSize: 14,
-                  lineHeight: 21,
-                  marginTop: 8,
-                }}
-              >
-                {item.issue_description || "No issue description provided."}
-              </Text>
-              <View
-                style={{
-                  marginTop: 16,
-                  padding: 12,
-                  borderRadius: 12,
-                  backgroundColor: COLORS.bgLight,
-                  borderWidth: 1,
-                  borderColor: COLORS.borderLight,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: "800",
-                    color: COLORS.textMuted,
-                    letterSpacing: 1,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Assigned Mechanic
+                <Text style={styles.issueDescription} numberOfLines={3}>
+                  {item.issue_description || "No issue description provided."}
                 </Text>
 
-                <Text
-                  style={{
-                    fontSize: 15,
-                    fontWeight: "800",
-                    color: COLORS.textDark,
-                    marginTop: 6,
-                  }}
-                >
-                  {item.mechanic?.name || "Mechanic details unavailable"}
-                </Text>
+                {/* ASSIGNED MECHANIC */}
+                <View style={styles.mechanicBox}>
+                  <View style={styles.mechanicIconBox}>
+                    <Ionicons
+                      name={
+                        item.mechanic?.name
+                          ? "construct-outline"
+                          : "time-outline"
+                      }
+                      size={18}
+                      color={COLORS.accentPurple}
+                    />
+                  </View>
 
-                {item.mechanic?.specialization ? (
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: COLORS.textMuted,
-                      marginTop: 4,
-                    }}
-                  >
-                    {item.mechanic.specialization}
-                  </Text>
-                ) : null}
+                  <View style={styles.mechanicInfo}>
+                    <Text style={styles.mechanicLabel}>Assigned Mechanic</Text>
+                    <Text style={styles.mechanicName}>
+                      {item.mechanic?.name || "Awaiting mechanic assignment"}
+                    </Text>
+                    {mechanicSubline ? (
+                      <Text style={styles.mechanicMeta} numberOfLines={1}>
+                        {mechanicSubline}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
 
-                {item.mechanic?.shop_name ? (
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: COLORS.textMuted,
-                      marginTop: 3,
-                    }}
-                  >
-                    {item.mechanic.shop_name}
-                  </Text>
-                ) : null}
-              </View>
+                {/* FOOTER */}
+                {/* FOOTER */}
+                <View style={styles.cardFooter}>
+                  <View style={styles.dateRow}>
+                    <Ionicons
+                      name="calendar-outline"
+                      size={13}
+                      color={COLORS.textMuted}
+                    />
+                    <Text style={styles.dateText}>
+                      {formatCreatedAt(item.created_at) || "Recently created"}
+                    </Text>
+                  </View>
 
-              {item.created_at ? (
-                <Text
-                  style={{
-                    color: COLORS.textMuted,
-                    fontSize: 12,
-                    marginTop: 12,
-                  }}
-                >
-                  Created: {item.created_at}
-                </Text>
-              ) : null}
-            </TouchableOpacity>
-          )}
+                  <View style={styles.footerRightGroup}>
+                    {item.status.toLowerCase() === "completed" &&
+                      (item.review ? (
+                        <View style={styles.ratedPill}>
+                          <Ionicons
+                            name="star"
+                            size={12}
+                            color={COLORS.accentPurple}
+                          />
+                          <Text style={styles.ratedPillText}>
+                            Rated {Number(item.review.rating).toFixed(1)}
+                          </Text>
+                        </View>
+                      ) : (
+                        <TouchableOpacity
+                          activeOpacity={0.85}
+                          onPress={() =>
+                            router.push({
+                              pathname: "/consultation/[id]",
+                              params: {
+                                id: String(item.id),
+                                focusReview: "1",
+                              },
+                            })
+                          }
+                          style={styles.ratePill}
+                        >
+                          <Ionicons
+                            name="star"
+                            size={12}
+                            color={COLORS.darkBg}
+                          />
+                          <Text style={styles.ratePillText}>Rate</Text>
+                        </TouchableOpacity>
+                      ))}
+
+                    <View style={styles.detailsLinkRow}>
+                      <Text style={styles.detailsLinkText}>View Details</Text>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={14}
+                        color={COLORS.accentPurple}
+                      />
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
         />
       )}
+      <AppSidebarDrawer
+        visible={sidebarVisible}
+        onClose={() => setSidebarVisible(false)}
+        groups={RIDER_DRAWER_GROUPS}
+      />
     </SafeAreaView>
   );
 }

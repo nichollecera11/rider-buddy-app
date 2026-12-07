@@ -1,4 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
+import ConsultationReviewCard from "../../components/ConsultationReviewCard";
+import type { Review } from "../../types/review";
+
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Stack,
@@ -10,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
@@ -137,6 +141,9 @@ export default function ConsultationDetailScreen() {
   const [serviceType, setServiceType] = useState("");
   const [logDescription, setLogDescription] = useState("");
   const [odometerReading, setOdometerReading] = useState("");
+  const [hydratedOdometerId, setHydratedOdometerId] = useState<number | null>(
+    null,
+  );
   const [serviceCost, setServiceCost] = useState("");
   const [savingLog, setSavingLog] = useState(false);
 
@@ -175,6 +182,16 @@ export default function ConsultationDetailScreen() {
     ]);
   }, [queryClient]);
 
+  const handleReviewSaved = useCallback(
+    (savedReview: Review) => {
+      setConsultation((prev) =>
+        prev ? { ...prev, review: savedReview } : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["mechanics"] });
+    },
+    [queryClient],
+  );
+
   const fetchConsultation = useCallback(async () => {
     if (!id) throw new Error("Missing consultation ID");
     return consultationApi.getById(id);
@@ -194,13 +211,22 @@ export default function ConsultationDetailScreen() {
     }
   }, [diagnosticReport, hydratedReportId]);
 
-  // Pre-fill odometer from bike if empty
+  // Pre-fill odometer from bike once per consultation
   useEffect(() => {
     const bikeOdo = consultation?.motorcycle?.current_odometer;
-    if (bikeOdo != null && odometerReading === "") {
+    if (
+      consultation &&
+      bikeOdo != null &&
+      hydratedOdometerId !== consultation.id
+    ) {
       setOdometerReading(String(bikeOdo));
+      setHydratedOdometerId(consultation.id);
     }
-  }, [consultation?.motorcycle?.current_odometer, odometerReading]);
+  }, [
+    consultation?.id,
+    consultation?.motorcycle?.current_odometer,
+    hydratedOdometerId,
+  ]);
 
   // Reset waiting banner once job flips to ongoing
   useEffect(() => {
@@ -456,7 +482,8 @@ export default function ConsultationDetailScreen() {
     if (!consultation || savingLog) return;
 
     const trimmedService = serviceType.trim();
-    const parsedOdo = Number(odometerReading);
+    const trimmedOdo = odometerReading.trim();
+    const parsedOdo = Number(trimmedOdo);
     const parsedCost = serviceCost.trim() === "" ? null : Number(serviceCost);
 
     if (!trimmedService) {
@@ -466,7 +493,7 @@ export default function ConsultationDetailScreen() {
       );
       return;
     }
-    if (!Number.isInteger(parsedOdo) || parsedOdo < 0) {
+    if (trimmedOdo === "" || !Number.isInteger(parsedOdo) || parsedOdo < 0) {
       Alert.alert(
         "Odometer Required",
         "Enter a valid whole-number odometer reading.",
@@ -863,6 +890,29 @@ export default function ConsultationDetailScreen() {
               })}
             </View>
           </View>
+        )}
+        {consultation.status === "cancelled" && (
+          <View style={styles.cancelledBanner}>
+            <Ionicons
+              name="close-circle-outline"
+              size={20}
+              color={COLORS.danger}
+            />
+            <Text style={styles.cancelledBannerText}>
+              This consultation has been cancelled and is no longer active.
+            </Text>
+          </View>
+        )}
+        {/* Completed Job Rating & Feedback */}
+        {consultation.status === "completed" && (
+          <ConsultationReviewCard
+            consultationId={consultation.id}
+            mechanicName={consultation.mechanic?.name}
+            review={consultation.review}
+            isRider={isRider}
+            isAssignedMechanic={isAssignedMechanic}
+            onReviewSaved={handleReviewSaved}
+          />
         )}
 
         {/* Request Overview Card */}
@@ -1446,23 +1496,13 @@ export default function ConsultationDetailScreen() {
         )}
 
         {isCancelLockedByWork && (
-          <View
-            style={{
-              marginTop: 12,
-              padding: 12,
-              borderRadius: 12,
-              backgroundColor: `${COLORS.warning}15`,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
+          <View style={styles.cancelLockedBanner}>
             <Ionicons
               name="lock-closed-outline"
               size={16}
               color={COLORS.warning}
             />
-            <Text style={{ flex: 1, fontSize: 12, color: COLORS.textMuted }}>
+            <Text style={styles.cancelLockedText}>
               Repair work has already been logged for this consultation, so
               cancellation is locked.
             </Text>
@@ -1488,47 +1528,57 @@ export default function ConsultationDetailScreen() {
         }}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Cancel SOS Request?</Text>
-            <Text style={styles.modalSubtitle}>
-              Tell us why you no longer need assistance. Your mechanic will be
-              notified.
-            </Text>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={styles.modalKeyboardWrap}
+          >
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Cancel SOS Request?</Text>
+              <Text style={styles.modalSubtitle}>
+                Tell us why you no longer need assistance. Your mechanic will be
+                notified.
+              </Text>
 
-            <TextInput
-              value={cancellationReason}
-              onChangeText={setCancellationReason}
-              placeholder="Enter your cancellation reason (min 10 chars)..."
-              placeholderTextColor={COLORS.textMuted}
-              multiline
-              maxLength={1000}
-              editable={!cancelling}
-              style={[styles.input, styles.textarea]}
-            />
-            <Text style={styles.charCount}>
-              {cancellationReason.length}/1000 characters
-            </Text>
+              <TextInput
+                value={cancellationReason}
+                onChangeText={setCancellationReason}
+                placeholder="Enter your cancellation reason (min 10 chars)..."
+                placeholderTextColor={COLORS.textMuted}
+                multiline
+                maxLength={1000}
+                editable={!cancelling}
+                style={[styles.input, styles.textarea]}
+              />
+              <Text style={styles.charCount}>
+                {cancellationReason.length}/1000 characters
+              </Text>
 
-            <TouchableOpacity
-              style={[styles.dangerSolidBtn, cancelling && styles.disabledBtn]}
-              disabled={cancelling}
-              onPress={handleSubmitCancellation}
-            >
-              {cancelling ? (
-                <ActivityIndicator color={COLORS.textLight} />
-              ) : (
-                <Text style={styles.dangerSolidText}>Confirm Cancellation</Text>
-              )}
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.dangerSolidBtn,
+                  cancelling && styles.disabledBtn,
+                ]}
+                disabled={cancelling}
+                onPress={handleSubmitCancellation}
+              >
+                {cancelling ? (
+                  <ActivityIndicator color={COLORS.textLight} />
+                ) : (
+                  <Text style={styles.dangerSolidText}>
+                    Confirm Cancellation
+                  </Text>
+                )}
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.modalCancelLink}
-              disabled={cancelling}
-              onPress={() => setCancelModalVisible(false)}
-            >
-              <Text style={styles.modalCancelText}>Keep Request</Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                style={styles.modalCancelLink}
+                disabled={cancelling}
+                onPress={() => setCancelModalVisible(false)}
+              >
+                <Text style={styles.modalCancelText}>Keep Request</Text>
+              </TouchableOpacity>
+            </View>
+          </KeyboardAvoidingView>
         </View>
       </Modal>
     </SafeAreaView>

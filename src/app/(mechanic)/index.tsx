@@ -3,29 +3,39 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    RefreshControl,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { mechanicApi } from "../../api/mechanic";
+import { walletApi } from "../../api/wallet";
 import {
-    AppSidebarDrawer,
-    DrawerNavGroup,
+  AppSidebarDrawer,
+  DrawerNavGroup,
 } from "../../components/AppSidebarDrawer";
 import { COLORS } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 import { styles } from "../../styles/mechanicDashboard.styles";
+import { getCurrentMechanicLocation } from "../../utils/location";
+
+type ToggleAvailabilityPayload = {
+  is_available: boolean;
+  latitude?: number;
+  longitude?: number;
+};
 
 export default function MechanicDashboardScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { mechanicProfile, refreshMe } = useAuth();
   const [sidebarVisible, setSidebarVisible] = useState(false);
+  const [capturingGps, setCapturingGps] = useState(false);
+  const [lastSyncedArea, setLastSyncedArea] = useState<string | null>(null);
 
   const {
     data: dashboard,
@@ -36,20 +46,38 @@ export default function MechanicDashboardScreen() {
     queryKey: ["mechanic-dashboard"],
     queryFn: mechanicApi.getDashboard,
   });
+  const { data: walletData, refetch: refetchWallet } = useQuery({
+    queryKey: ["mechanic-wallet"],
+    queryFn: walletApi.getWallet,
+  });
 
   const availabilityMutation = useMutation({
-    mutationFn: (nextAvailable: boolean) =>
-      mechanicApi.toggleAvailability({ is_available: nextAvailable }),
+    mutationFn: (payload: ToggleAvailabilityPayload) =>
+      mechanicApi.toggleAvailability(payload),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["mechanic-dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["mechanic-wallet"] }),
         refreshMe(),
       ]);
     },
     onError: (error: any) => {
+      const errorCode = error?.response?.data?.error_code;
       const msg =
         error?.response?.data?.message ||
         "Could not update your availability right now.";
+
+      if (errorCode === "INSUFFICIENT_WALLET_BALANCE") {
+        Alert.alert("Low Service Credits", msg, [
+          { text: "Later", style: "cancel" },
+          {
+            text: "Top Up Now",
+            onPress: () => router.push("/(mechanic)/wallet" as any),
+          },
+        ]);
+        return;
+      }
+
       Alert.alert("Update Failed", msg);
     },
   });
@@ -68,6 +96,10 @@ export default function MechanicDashboardScreen() {
     total_completed: 0,
   };
   const activeJob = dashboard?.active_consultation ?? null;
+  const hasSavedCoords =
+    dashboard?.mechanic.latitude != null &&
+    dashboard?.mechanic.longitude != null;
+  const isToggling = capturingGps || availabilityMutation.isPending;
 
   const drawerGroups: DrawerNavGroup[] = [
     {
@@ -97,8 +129,55 @@ export default function MechanicDashboardScreen() {
     },
   ];
 
-  const handleToggleAvailability = () => {
-    availabilityMutation.mutate(!isAvailable);
+  const handleToggleAvailability = async () => {
+    if (isToggling) return;
+
+    // Going offline doesn't need a fresh GPS lock
+    if (isAvailable) {
+      availabilityMutation.mutate({ is_available: false });
+      return;
+    }
+
+    // Going online: capture live GPS so nearby riders can discover this mechanic
+    setCapturingGps(true);
+    try {
+      const location = await getCurrentMechanicLocation();
+      setLastSyncedArea(
+        location.formattedAddress ||
+          `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`,
+      );
+
+      availabilityMutation.mutate({
+        is_available: true,
+        latitude: location.latitude,
+        longitude: location.longitude,
+      });
+    } catch (err: any) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Unable to capture your GPS location.";
+
+      // If mechanic already has saved coordinates on file, offer fallback
+      if (hasSavedCoords) {
+        Alert.alert(
+          "GPS Unavailable",
+          `${message}\n\nYou can still go online using your last saved shop coordinates.`,
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Use Last Location",
+              onPress: () =>
+                availabilityMutation.mutate({ is_available: true }),
+            },
+          ],
+        );
+      } else {
+        Alert.alert("Location Required", message);
+      }
+    } finally {
+      setCapturingGps(false);
+    }
   };
 
   return (
@@ -149,7 +228,8 @@ export default function MechanicDashboardScreen() {
             <RefreshControl
               refreshing={isRefetching}
               onRefresh={() => {
-                refetch();
+                void refetch();
+                void refetchWallet();
               }}
               tintColor={COLORS.accentPurple}
             />
@@ -202,8 +282,10 @@ export default function MechanicDashboardScreen() {
             </Text>
             <Text style={styles.statusSubtitle}>
               {isAvailable
-                ? "Riders nearby can see your shop and send SOS or standard consultation requests."
-                : "Go online to appear in nearby searches and start receiving roadside assistance jobs."}
+                ? lastSyncedArea
+                  ? `Broadcasting from ${lastSyncedArea}. Nearby riders can now find and book you.`
+                  : "Riders nearby can see your shop and send SOS or standard consultation requests."
+                : "Go online to sync your GPS, appear in nearby searches, and receive roadside jobs."}
             </Text>
 
             <TouchableOpacity
@@ -212,17 +294,28 @@ export default function MechanicDashboardScreen() {
                 isAvailable
                   ? styles.toggleBtnGoOffline
                   : styles.toggleBtnGoOnline,
-                availabilityMutation.isPending && styles.toggleBtnDisabled,
+                isToggling && styles.toggleBtnDisabled,
               ]}
-              onPress={handleToggleAvailability}
-              disabled={availabilityMutation.isPending}
+              onPress={() => void handleToggleAvailability()}
+              disabled={isToggling}
               activeOpacity={0.85}
             >
-              {availabilityMutation.isPending ? (
-                <ActivityIndicator
-                  size="small"
-                  color={isAvailable ? COLORS.textLight : COLORS.darkBg}
-                />
+              {isToggling ? (
+                <>
+                  <ActivityIndicator
+                    size="small"
+                    color={isAvailable ? COLORS.textLight : COLORS.darkBg}
+                  />
+                  <Text
+                    style={
+                      isAvailable
+                        ? styles.toggleBtnTextLight
+                        : styles.toggleBtnTextDark
+                    }
+                  >
+                    {capturingGps ? "Syncing GPS..." : "Updating..."}
+                  </Text>
+                </>
               ) : (
                 <>
                   <Ionicons

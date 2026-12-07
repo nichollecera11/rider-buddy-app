@@ -10,8 +10,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect, useRouter } from "expo-router";
 import client from "../../api/client";
+import { AppSidebarDrawer } from "../../components/AppSidebarDrawer";
+import MechanicReviewsSheet, {
+  type ReviewSheetMechanic,
+} from "../../components/MechanicReviewsSheet";
+import { RIDER_DRAWER_GROUPS } from "../../constants/navigation";
 import { COLORS } from "../../constants/theme";
 import { styles } from "../../styles/consults.styles";
 import {
@@ -50,7 +56,8 @@ type Mechanic = {
   diagnostic_fee_base: string | number;
   is_24_7: boolean;
   offers_towing: boolean;
-  rating: number;
+  rating?: number | string | null;
+  reviews_count?: number | null;
   latitude: number | null;
   longitude: number | null;
 };
@@ -82,6 +89,8 @@ export default function ConsultsScreen() {
 
   const [isLoadingMechanics, setIsLoadingMechanics] = useState(true);
   const [mechanicError, setMechanicError] = useState<string | null>(null);
+  const [reviewMechanic, setReviewMechanic] =
+    useState<ReviewSheetMechanic | null>(null);
 
   const [motorcycles, setMotorcycles] = useState<Motorcycle[]>([]);
   const [selectedMotorcycleId, setSelectedMotorcycleId] = useState<
@@ -111,12 +120,14 @@ export default function ConsultsScreen() {
 
       const activeMotorcycles = response.data.data.filter(
         (motorcycle) =>
-          motorcycle.is_active === true || motorcycle.is_active === 1,
+          motorcycle.is_active === undefined ||
+          motorcycle.is_active === null ||
+          motorcycle.is_active === true ||
+          motorcycle.is_active === 1,
       );
 
       setMotorcycles(activeMotorcycles);
 
-      // Keep the current selection if it still exists.
       setSelectedMotorcycleId((currentId) => {
         if (
           currentId !== null &&
@@ -125,14 +136,12 @@ export default function ConsultsScreen() {
           return currentId;
         }
 
-        // Otherwise, prefer the main motorcycle.
         const mainMotorcycle = activeMotorcycles.find(
           (motorcycle) =>
             motorcycle.is_main === true || motorcycle.is_main === 1,
         );
 
-        // If there is no main motorcycle, let the rider choose.
-        return mainMotorcycle?.id ?? null;
+        return mainMotorcycle?.id ?? activeMotorcycles[0]?.id ?? null;
       });
     } catch (error) {
       console.error("Failed to load rider motorcycles:", error);
@@ -143,6 +152,12 @@ export default function ConsultsScreen() {
       setIsLoading(false);
     }
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadMotorcycles();
+    }, [loadMotorcycles]),
+  );
 
   const loadMechanics = useCallback(async () => {
     setIsLoadingMechanics(true);
@@ -311,51 +326,205 @@ export default function ConsultsScreen() {
     );
   });
 
+  const trimmedIssueLength = issueDescription.trim().length;
+  const hasLocation =
+    Boolean(breakdownLocation) || manualLocationName.trim().length > 0;
+  const completedSteps = [
+    selectedMotorcycleId !== null,
+    selectedMechanicId !== null,
+    trimmedIssueLength >= 10,
+    hasLocation,
+  ].filter(Boolean).length;
+
+  const [sidebarVisible, setSidebarVisible] = useState(false);
+
   return (
     <SafeAreaView style={styles.container}>
+      {/* Top Bar (Exact Mechanic Dashboard Layout) */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <TouchableOpacity
+            accessibilityLabel="Open navigation menu"
+            onPress={() => setSidebarVisible(true)}
+            style={styles.menuBtn}
+          >
+            <Ionicons name="menu-outline" size={27} color={COLORS.textDark} />
+          </TouchableOpacity>
+
+          <View style={styles.headerTitleWrap}>
+            <Text style={styles.headerEyebrow}>RIDER BUDDY SOS</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              Roadside Assistance
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.progressPill}>
+          <Ionicons
+            name={completedSteps === 4 ? "checkmark-circle" : "flash"}
+            size={14}
+            color={completedSteps === 4 ? COLORS.success : COLORS.accentPurple}
+          />
+          <Text style={styles.progressPillText}>{completedSteps}/4 Ready</Text>
+        </View>
+      </View>
+
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.eyebrow}>RIDER BUDDY SOS</Text>
+        {/* Deep Plum SOS Hero Card */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroTopRow}>
+            <View style={styles.heroBadge}>
+              <View style={styles.heroDot} />
+              <Text style={styles.heroBadgeText}>SOS Dispatch</Text>
+            </View>
 
-        <Text style={styles.title}>Need help on the road?</Text>
+            <Ionicons
+              name="shield-checkmark-outline"
+              size={20}
+              color={COLORS.primary}
+            />
+          </View>
 
-        <Text style={styles.subtitle}>
-          Tell us what's wrong with your motorcycle so you can find a mechanic.
-        </Text>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>1. Your motorcycle</Text>
-
-          <Text style={styles.sectionDescription}>
-            Select the motorcycle that needs assistance.
+          <Text style={styles.heroTitle}>Need help on the road?</Text>
+          <Text style={styles.heroSubtitle}>
+            Tell us what&apos;s wrong with your motorcycle so you can find a
+            mechanic nearby.
           </Text>
 
+          <View style={styles.heroMetaRow}>
+            <View style={styles.heroMetaChip}>
+              <Ionicons
+                name="bicycle-outline"
+                size={14}
+                color={COLORS.primary}
+              />
+              <Text style={styles.heroMetaText}>
+                {motorcycles.length}{" "}
+                {motorcycles.length === 1 ? "Bike" : "Bikes"}
+              </Text>
+            </View>
+            <View style={styles.heroMetaChip}>
+              <Ionicons
+                name="construct-outline"
+                size={14}
+                color={COLORS.primary}
+              />
+              <Text style={styles.heroMetaText}>
+                {mechanics.length} Available
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Active SOS Request Card (Matches Mechanic Active Job Card) */}
+        {activeConsultation && (
+          <View style={styles.activeCard}>
+            <View style={styles.activeHeader}>
+              <View style={styles.badgeRow}>
+                <View style={styles.sosBadge}>
+                  <Text style={styles.sosBadgeText}>SOS RESCUE</Text>
+                </View>
+
+                <View style={styles.stageBadge}>
+                  <Text style={styles.stageBadgeText}>
+                    {activeConsultation.status}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.sectionEyebrow}>
+                #{activeConsultation.id}
+              </Text>
+            </View>
+
+            <Text style={styles.activeTitle}>SOS Request Created</Text>
+
+            <Text style={styles.activeMechanicLine}>
+              Mechanic:{" "}
+              {mechanics.find((m) => m.id === activeConsultation.mechanic_id)
+                ?.name ?? "Selected mechanic"}
+            </Text>
+
+            <Text style={styles.activeIssue} numberOfLines={3}>
+              {activeConsultation.issue_description}
+            </Text>
+
+            <View style={styles.activeHintBox}>
+              <Ionicons
+                name="information-circle-outline"
+                size={16}
+                color={COLORS.accentPurple}
+              />
+              <Text style={styles.activeHintText}>
+                Keep request #{activeConsultation.id} for reference and open
+                request details for live status updates and arrival QR.
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.activeActionBtn}
+              activeOpacity={0.85}
+              onPress={() =>
+                router.push(`/consultation/${activeConsultation.id}` as any)
+              }
+            >
+              <Text style={styles.activeActionText}>Open Request Details</Text>
+              <Ionicons name="arrow-forward" size={16} color={COLORS.primary} />
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* STEP 1: Motorcycle Selection */}
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionHeaderText}>
+            <Text style={styles.sectionEyebrow}>STEP 01</Text>
+            <Text style={styles.sectionTitle}>Your Motorcycle</Text>
+            <Text style={styles.sectionDescription}>
+              Select the motorcycle that needs assistance.
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.sectionBlock}>
           {isLoading ? (
-            <View style={styles.garageState}>
-              <ActivityIndicator color={COLORS.primary} size="large" />
-              <Text style={styles.garageStateText}>Loading your garage...</Text>
+            <View style={styles.stateCard}>
+              <ActivityIndicator color={COLORS.accentPurple} size="large" />
+              <Text style={styles.stateTitle}>Loading your garage...</Text>
             </View>
           ) : errorMessage ? (
-            <View style={styles.garageState}>
-              <Text style={styles.garageError}>{errorMessage}</Text>
+            <View style={styles.stateCard}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={32}
+                color={COLORS.danger}
+              />
+              <Text style={styles.stateError}>{errorMessage}</Text>
 
               <TouchableOpacity
                 accessibilityRole="button"
                 onPress={() => void loadMotorcycles()}
                 style={styles.retryButton}
+                activeOpacity={0.85}
               >
-                <Text style={styles.retryButtonText}>TRY AGAIN</Text>
+                <Ionicons name="refresh" size={16} color={COLORS.primary} />
+                <Text style={styles.retryButtonText}>Try Again</Text>
               </TouchableOpacity>
             </View>
           ) : motorcycles.length === 0 ? (
-            <View style={styles.garageState}>
-              <Text style={styles.garageStateText}>
-                No active motorcycles found in your garage.
-              </Text>
-              <Text style={styles.garageHint}>
-                Register a motorcycle before requesting roadside assistance.
+            <View style={styles.stateCard}>
+              <Ionicons
+                name="bicycle-outline"
+                size={34}
+                color={COLORS.textMuted}
+              />
+              <Text style={styles.stateTitle}>No active motorcycles found</Text>
+              <Text style={styles.stateSubtitle}>
+                Register a motorcycle in your garage before requesting roadside
+                assistance.
               </Text>
             </View>
           ) : (
@@ -367,37 +536,47 @@ export default function ConsultsScreen() {
                   key={motorcycle.id}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: isSelected }}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                   onPress={() => setSelectedMotorcycleId(motorcycle.id)}
                   style={[
-                    styles.motorcycleCard,
-                    isSelected && styles.selectedMotorcycleCard,
+                    styles.selectCard,
+                    isSelected && styles.selectCardSelected,
                   ]}
                 >
-                  <View style={styles.motorcycleInfo}>
-                    <Text style={styles.motorcycleName}>
-                      {motorcycle.brand?.name ?? "Motorcycle"}{" "}
-                      {motorcycle.model}
-                    </Text>
+                  <View style={styles.cardIconBox}>
+                    <Ionicons
+                      name="bicycle-outline"
+                      size={20}
+                      color={COLORS.accentPurple}
+                    />
+                  </View>
 
-                    <Text style={styles.motorcycleDetails}>
+                  <View style={styles.cardBody}>
+                    <View style={styles.cardTitleRow}>
+                      <Text style={styles.cardTitle} numberOfLines={1}>
+                        {motorcycle.brand?.name ?? "Motorcycle"}{" "}
+                        {motorcycle.model}
+                      </Text>
+
+                      {(motorcycle.is_main === true ||
+                        motorcycle.is_main === 1) && (
+                        <View style={styles.mainBadge}>
+                          <Text style={styles.mainBadgeText}>MAIN</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    <Text style={styles.cardAccentLine}>
                       Plate: {motorcycle.plate_number || "Not provided"}
                     </Text>
 
-                    <Text style={styles.motorcycleDetails}>
+                    <Text style={styles.cardMetaText}>
                       Fuel:{" "}
                       {motorcycle.fuel_type
                         ? motorcycle.fuel_type.charAt(0).toUpperCase() +
                           motorcycle.fuel_type.slice(1)
                         : "Not specified"}
                     </Text>
-
-                    {(motorcycle.is_main === true ||
-                      motorcycle.is_main === 1) && (
-                      <Text style={styles.mainMotorcycleLabel}>
-                        MAIN MOTORCYCLE
-                      </Text>
-                    )}
                   </View>
 
                   <View
@@ -406,7 +585,13 @@ export default function ConsultsScreen() {
                       isSelected && styles.selectedIndicator,
                     ]}
                   >
-                    {isSelected && <Text style={styles.selectionCheck}>✓</Text>}
+                    {isSelected && (
+                      <Ionicons
+                        name="checkmark"
+                        size={14}
+                        color={COLORS.primary}
+                      />
+                    )}
                   </View>
                 </TouchableOpacity>
               );
@@ -414,23 +599,54 @@ export default function ConsultsScreen() {
           )}
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>2. Choose a mechanic</Text>
-          <Text style={styles.sectionDescription}>
-            Select an available mechanic for your motorcycle problem.
-          </Text>
-
-          {isLoadingMechanics ? (
-            <ActivityIndicator color={COLORS.primary} size="large" />
-          ) : mechanicError ? (
-            <TouchableOpacity onPress={() => void loadMechanics()}>
-              <Text style={styles.garageError}>{mechanicError}</Text>
-              <Text style={styles.retryButtonText}>TAP TO RETRY</Text>
-            </TouchableOpacity>
-          ) : mechanics.length === 0 ? (
-            <Text style={styles.garageStateText}>
-              No available mechanics were found.
+        {/* STEP 2: Mechanic Selection */}
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionHeaderText}>
+            <Text style={styles.sectionEyebrow}>STEP 02</Text>
+            <Text style={styles.sectionTitle}>Choose a Mechanic</Text>
+            <Text style={styles.sectionDescription}>
+              Select an available mechanic for your motorcycle problem.
             </Text>
+          </View>
+        </View>
+
+        <View style={styles.sectionBlock}>
+          {isLoadingMechanics ? (
+            <View style={styles.stateCard}>
+              <ActivityIndicator color={COLORS.accentPurple} size="large" />
+              <Text style={styles.stateTitle}>Finding nearby mechanics...</Text>
+            </View>
+          ) : mechanicError ? (
+            <View style={styles.stateCard}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={32}
+                color={COLORS.danger}
+              />
+              <Text style={styles.stateError}>{mechanicError}</Text>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => void loadMechanics()}
+                style={styles.retryButton}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="refresh" size={16} color={COLORS.primary} />
+                <Text style={styles.retryButtonText}>Tap to Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : mechanics.length === 0 ? (
+            <View style={styles.stateCard}>
+              <Ionicons
+                name="construct-outline"
+                size={34}
+                color={COLORS.textMuted}
+              />
+              <Text style={styles.stateTitle}>No available mechanics</Text>
+              <Text style={styles.stateSubtitle}>
+                No mechanics are currently online. Try again in a moment.
+              </Text>
+            </View>
           ) : (
             mechanics.map((mechanic) => {
               const selected = selectedMechanicId === mechanic.id;
@@ -441,26 +657,126 @@ export default function ConsultsScreen() {
                   key={mechanic.id}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                   onPress={() => setSelectedMechanicId(mechanic.id)}
                   style={[
-                    styles.motorcycleCard,
-                    selected && styles.selectedMotorcycleCard,
+                    styles.mechanicCard,
+                    selected && styles.selectCardSelected,
                   ]}
                 >
-                  <View style={styles.motorcycleInfo}>
-                    <Text style={styles.motorcycleName}>{mechanic.name}</Text>
+                  <View style={styles.mechanicTopRow}>
+                    <View style={styles.badgeRow}>
+                      <View
+                        style={
+                          mechanic.is_verified
+                            ? styles.verifiedBadge
+                            : styles.unverifiedBadge
+                        }
+                      >
+                        <Text
+                          style={
+                            mechanic.is_verified
+                              ? styles.verifiedBadgeText
+                              : styles.unverifiedBadgeText
+                          }
+                        >
+                          {mechanic.is_verified ? "✓ Verified" : "Unverified"}
+                        </Text>
+                      </View>
 
-                    <Text style={styles.motorcycleDetails}>
-                      {mechanic.shop_name || "Independent mechanic"}
-                    </Text>
+                      {mechanic.is_24_7 && (
+                        <View style={styles.softBadge}>
+                          <Text style={styles.softBadgeText}>24/7</Text>
+                        </View>
+                      )}
 
-                    <Text style={styles.motorcycleDetails}>
-                      Specialty: {mechanic.specialization || "General repairs"}
-                    </Text>
+                      {mechanic.offers_towing && (
+                        <View style={styles.mainBadge}>
+                          <Text style={styles.mainBadgeText}>TOWING</Text>
+                        </View>
+                      )}
+                    </View>
 
-                    <Text style={styles.motorcycleDetails}>
-                      Diagnostic fee:{" "}
+                    <View
+                      style={[
+                        styles.selectionIndicator,
+                        selected && styles.selectedIndicator,
+                      ]}
+                    >
+                      {selected && (
+                        <Ionicons
+                          name="checkmark"
+                          size={14}
+                          color={COLORS.primary}
+                        />
+                      )}
+                    </View>
+                  </View>
+
+                  <Text style={styles.cardTitle}>{mechanic.name}</Text>
+
+                  <Text style={styles.cardAccentLine}>
+                    {mechanic.shop_name || "Independent mechanic"}
+                  </Text>
+
+                  <Text style={styles.cardMetaText}>
+                    Specialty: {mechanic.specialization || "General repairs"}
+                  </Text>
+                  {(() => {
+                    const numericRating = Number(mechanic.rating ?? 0);
+                    const hasScore =
+                      Number.isFinite(numericRating) && numericRating > 0;
+                    const count = Number(mechanic.reviews_count ?? 0);
+
+                    return (
+                      <View style={styles.ratingRow}>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          style={styles.ratingPill}
+                          onPress={(event) => {
+                            event.stopPropagation();
+                            setReviewMechanic(mechanic);
+                          }}
+                        >
+                          <Ionicons
+                            name="star"
+                            size={13}
+                            color={COLORS.primary}
+                          />
+                          <Text style={styles.ratingScore}>
+                            {hasScore ? numericRating.toFixed(1) : "New"}
+                          </Text>
+                          <Text style={styles.ratingCount}>
+                            {count === 1
+                              ? "(1 review)"
+                              : count > 1
+                                ? `(${count} reviews)`
+                                : "(No reviews yet)"}
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          style={styles.ratingCtaRow}
+                          onPress={(event) => {
+                            event.stopPropagation();
+                            setReviewMechanic(mechanic);
+                          }}
+                        >
+                          <Text style={styles.ratingCtaText}>Read reviews</Text>
+                          <Ionicons
+                            name="chevron-forward"
+                            size={13}
+                            color={COLORS.accentPurple}
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })()}
+
+                  <View style={styles.mechanicFooterRow}>
+                    <Text style={styles.feeLabel}>Diagnostic Fee</Text>
+                    <Text style={styles.feeValue}>
                       {Number.isFinite(fee)
                         ? `₱${fee.toLocaleString("en-PH", {
                             minimumFractionDigits: 2,
@@ -468,21 +784,6 @@ export default function ConsultsScreen() {
                           })}`
                         : "Not available"}
                     </Text>
-
-                    <Text style={styles.mechanicBadge}>
-                      {mechanic.is_verified ? "✓ Verified" : "Not verified"}
-                      {mechanic.is_24_7 ? " · 24/7" : ""}
-                      {mechanic.offers_towing ? " · Towing" : ""}
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      styles.selectionIndicator,
-                      selected && styles.selectedIndicator,
-                    ]}
-                  >
-                    {selected && <Text style={styles.selectionCheck}>✓</Text>}
                   </View>
                 </TouchableOpacity>
               );
@@ -490,13 +791,18 @@ export default function ConsultsScreen() {
           )}
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>3. Describe your problem</Text>
+        {/* STEP 3: Problem Description */}
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionHeaderText}>
+            <Text style={styles.sectionEyebrow}>STEP 03</Text>
+            <Text style={styles.sectionTitle}>Describe Your Problem</Text>
+            <Text style={styles.sectionDescription}>
+              Tell the mechanic what happened to your motorcycle.
+            </Text>
+          </View>
+        </View>
 
-          <Text style={styles.sectionDescription}>
-            Tell the mechanic what happened to your motorcycle.
-          </Text>
-
+        <View style={styles.formCard}>
           <TextInput
             value={issueDescription}
             onChangeText={setIssueDescription}
@@ -505,71 +811,109 @@ export default function ConsultsScreen() {
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            style={{
-              borderWidth: 1,
-              borderColor: COLORS.borderLight,
-              borderRadius: 10,
-              padding: 12,
-              minHeight: 110,
-              color: COLORS.textDark,
-              backgroundColor: COLORS.cardWhite,
-            }}
+            style={styles.textArea}
             maxLength={1000}
           />
 
-          <Text style={styles.garageHint}>
-            {issueDescription.trim().length}/1000 characters (minimum 10)
-          </Text>
+          <View style={styles.inputFooterRow}>
+            <Text
+              style={[
+                styles.inputHelperText,
+                trimmedIssueLength >= 10 && styles.inputHelperValid,
+              ]}
+            >
+              {trimmedIssueLength >= 10
+                ? "Description looks good"
+                : "Minimum 10 characters required"}
+            </Text>
+            <Text style={styles.characterCount}>{trimmedIssueLength}/1000</Text>
+          </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>4. Breakdown location</Text>
+        {/* STEP 4: Breakdown Location */}
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionHeaderText}>
+            <Text style={styles.sectionEyebrow}>STEP 04</Text>
+            <Text style={styles.sectionTitle}>Breakdown Location</Text>
+            <Text style={styles.sectionDescription}>
+              Share your current GPS pin so your selected mechanic can reach
+              you.
+            </Text>
+          </View>
+        </View>
 
-          <Text style={styles.sectionDescription}>
-            Share your current location so your selected mechanic can find you.
-          </Text>
-
+        <View style={styles.formCard}>
           <TouchableOpacity
             accessibilityRole="button"
             disabled={isCapturingLocation}
             onPress={handleCaptureLocation}
+            activeOpacity={0.85}
             style={[
-              styles.submitButton,
-              isCapturingLocation && { opacity: 0.6 },
+              styles.gpsButton,
+              isCapturingLocation && styles.btnDisabled,
             ]}
           >
             {isCapturingLocation ? (
-              <ActivityIndicator color={COLORS.darkBg} />
+              <>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+                <Text style={styles.gpsButtonText}>Capturing GPS...</Text>
+              </>
             ) : (
-              <Text style={styles.submitButtonText}>
-                {breakdownLocation
-                  ? "REFRESH GPS LOCATION"
-                  : "CAPTURE GPS LOCATION"}
-              </Text>
+              <>
+                <Ionicons
+                  name="locate-outline"
+                  size={18}
+                  color={COLORS.primary}
+                />
+                <Text style={styles.gpsButtonText}>
+                  {breakdownLocation
+                    ? "Refresh GPS Location"
+                    : "Capture GPS Location"}
+                </Text>
+              </>
             )}
           </TouchableOpacity>
 
           {breakdownLocation && (
-            <View style={styles.garageState}>
-              <Text style={styles.mechanicBadge}>GPS LOCATION CAPTURED</Text>
-              <Text style={styles.garageStateText}>
-                Accuracy: approximately {Math.round(breakdownLocation.accuracy)}{" "}
-                meters
+            <View style={styles.gpsSuccessBox}>
+              <View style={styles.gpsSuccessHeader}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={16}
+                  color={COLORS.success}
+                />
+                <Text style={styles.gpsSuccessBadge}>
+                  GPS LOCATION CAPTURED
+                </Text>
+              </View>
+              <Text style={styles.gpsSuccessText}>
+                Accuracy: ~{Math.round(breakdownLocation.accuracy)} meters
               </Text>
-              <Text style={styles.garageHint}>
-                Coordinates: {breakdownLocation.latitude.toFixed(6)},{" "}
+              <Text style={styles.gpsCoordsText}>
+                {breakdownLocation.latitude.toFixed(6)},{" "}
                 {breakdownLocation.longitude.toFixed(6)}
               </Text>
             </View>
           )}
 
           {locationError && (
-            <Text style={styles.garageError}>{locationError}</Text>
+            <View style={styles.errorBanner}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={16}
+                color={COLORS.danger}
+              />
+              <Text style={styles.errorBannerText}>{locationError}</Text>
+            </View>
           )}
-        </View>
 
-        <View style={{ marginTop: 12 }}>
-          <Text style={styles.sectionDescription}>
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>OR DESCRIBE LANDMARK</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          <Text style={styles.manualLocationLabel}>
             GPS unavailable? Describe a nearby landmark or your exact roadside
             location.
           </Text>
@@ -586,90 +930,53 @@ export default function ConsultsScreen() {
             placeholderTextColor={COLORS.textMuted}
             multiline
             maxLength={255}
-            style={{
-              backgroundColor: COLORS.cardWhite,
-              color: COLORS.textDark,
-              borderWidth: 1,
-              borderColor: COLORS.borderLight,
-              borderRadius: 10,
-              padding: 12,
-              minHeight: 80,
-              textAlignVertical: "top",
-            }}
+            textAlignVertical="top"
+            style={styles.landmarkInput}
           />
         </View>
 
-        {activeConsultation && (
-          <View
-            style={{
-              backgroundColor: COLORS.cardWhite,
-              borderColor: COLORS.success,
-              borderWidth: 1,
-              borderRadius: 12,
-              padding: 16,
-              marginBottom: 16,
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 18,
-                fontWeight: "700",
-                color: COLORS.textDark,
-              }}
-            >
-              SOS Request Created
-            </Text>
-
-            <Text style={{ color: COLORS.textMuted, marginTop: 8 }}>
-              Request ID: #{activeConsultation.id}
-            </Text>
-
-            <Text style={{ color: COLORS.textDark, marginTop: 6 }}>
-              Status: {activeConsultation.status}
-            </Text>
-
-            <Text style={{ color: COLORS.textDark, marginTop: 6 }}>
-              Mechanic:{" "}
-              {mechanics.find((m) => m.id === activeConsultation.mechanic_id)
-                ?.name ?? "Selected mechanic"}
-            </Text>
-
-            <Text style={{ color: COLORS.textDark, marginTop: 6 }}>
-              Issue: {activeConsultation.issue_description}
-            </Text>
-
-            <Text
-              style={{ color: COLORS.textMuted, marginTop: 10, fontSize: 12 }}
-            >
-              Keep your request ID for reference. Check your request status for
-              updates.
-            </Text>
-          </View>
-        )}
-
+        {/* Primary Gold CTA */}
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Find roadside assistance"
           accessibilityState={{ disabled: isSubmitting }}
           disabled={isSubmitting}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
           onPress={handleFindAssistance}
-          style={[styles.submitButton, isSubmitting && { opacity: 0.6 }]}
+          style={[styles.submitButton, isSubmitting && styles.btnDisabled]}
         >
           {isSubmitting ? (
-            <ActivityIndicator color={COLORS.darkBg} />
+            <>
+              <ActivityIndicator size="small" color={COLORS.darkBg} />
+              <Text style={styles.submitButtonText}>Sending SOS...</Text>
+            </>
           ) : (
-            <Text style={styles.submitButtonText}>
-              FIND ROADSIDE ASSISTANCE
-            </Text>
+            <>
+              <Ionicons name="flash" size={19} color={COLORS.darkBg} />
+              <Text style={styles.submitButtonText}>
+                Find Roadside Assistance
+              </Text>
+            </>
           )}
         </TouchableOpacity>
 
         <Text style={styles.footerNote}>
-          Your garage is connected. Mechanic discovery and SOS submission are
-          the next steps.
+          Your garage and mechanic dispatch are connected. Double-check your
+          location before submitting.
         </Text>
       </ScrollView>
+
+      {/* Reusable Dual-Mode Drawer */}
+      <AppSidebarDrawer
+        visible={sidebarVisible}
+        onClose={() => setSidebarVisible(false)}
+        groups={RIDER_DRAWER_GROUPS}
+      />
+      <MechanicReviewsSheet
+        visible={Boolean(reviewMechanic)}
+        mechanic={reviewMechanic}
+        onClose={() => setReviewMechanic(null)}
+      />
     </SafeAreaView>
   );
 }

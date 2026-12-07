@@ -230,3 +230,16 @@ export interface MechanicOwnProfile {
     collection: string;
   }>;
 }
+export interface UpdateMechanicShopPayload {
+  shop_name?: string;
+  address?: string;
+  specialization?: string | null;
+  bio?: string | null;
+  contact_number?: string;
+  emergency_contact?: string | null;
+  years_experience?: number;
+  diagnostic_fee_base?: number;
+  service_fee_starts_at?: number | null;
+  is_24_7?: boolean;
+  offers_towing?: boolean;
+}

@@ -601,4 +601,65 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
   },
+
+  cancelledBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "rgba(244, 67, 54, 0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(244, 67, 54, 0.25)",
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+  },
+  cancelledBannerText: {
+    flex: 1,
+    fontFamily: FONTS.semiBold,
+    fontSize: 13,
+    color: COLORS.danger,
+    lineHeight: 18,
+  },
+  infoTileTitle: {
+    marginTop: 6,
+  },
+  qrCountdownDanger: {
+    color: COLORS.danger,
+  },
+  btnCompact: {
+    height: 46,
+  },
+  btnNoMargin: {
+    marginBottom: 0,
+  },
+  completeBtnTextCompact: {
+    fontSize: 14,
+  },
+  logDescriptionText: {
+    color: COLORS.textDark,
+  },
+  logFormContainer: {
+    marginTop: 10,
+  },
+  cancelLockedBanner: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    backgroundColor: "rgba(255, 152, 0, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 152, 0, 0.25)",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  cancelLockedText: {
+    flex: 1,
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.textMuted,
+    lineHeight: 17,
+  },
+  modalKeyboardWrap: {
+    width: "100%",
+  },
 });

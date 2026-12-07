@@ -1,74 +1,135 @@
 import * as Location from "expo-location";
 
-export type BreakdownLocation = {
+export interface BreakdownLocation {
   latitude: number;
   longitude: number;
   accuracy: number;
-};
+  formattedAddress: string | null;
+}
 
-export const MAX_GPS_ACCURACY_METERS = 50;
+export interface MechanicLocation {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+  formattedAddress: string | null;
+}
 
-export async function getCurrentBreakdownLocation(): Promise<BreakdownLocation> {
-  // Check whether location services are enabled.
+function formatPlacemark(
+  place: Location.LocationGeocodedAddress | undefined,
+): string | null {
+  if (!place) return null;
+
+  const streetPart = [place.streetNumber, place.street]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  const primary =
+    streetPart || place.name?.trim() || place.district?.trim() || "";
+  const locality = place.city?.trim() || place.subregion?.trim() || "";
+  const region = place.region?.trim() || "";
+
+  // Deduplicate parts so we don't get "Cagayan de Oro, Cagayan de Oro"
+  const parts: string[] = [];
+  for (const part of [primary, locality, region]) {
+    if (!part) continue;
+    const exists = parts.some(
+      (existing) => existing.toLowerCase() === part.toLowerCase(),
+    );
+    if (!exists) parts.push(part);
+  }
+
+  return parts.length > 0 ? parts.slice(0, 2).join(", ") : null;
+}
+
+/**
+ * Free reverse geocoding via the phone's OS geocoder (no API key required).
+ * Never throws—returns null if offline or unavailable so GPS flow stays resilient.
+ */
+export async function reverseGeocodeCoordinates(
+  latitude: number,
+  longitude: number,
+): Promise<string | null> {
+  try {
+    const results = await Location.reverseGeocodeAsync({
+      latitude,
+      longitude,
+    });
+    return formatPlacemark(results[0]);
+  } catch {
+    return null;
+  }
+}
+
+async function ensureForegroundLocationReady(): Promise<void> {
   const servicesEnabled = await Location.hasServicesEnabledAsync();
-
   if (!servicesEnabled) {
     throw new Error(
-      "Your device location is turned off. Please enable GPS or use the manual location option.",
+      "Location services are turned off. Please enable GPS on your device and try again.",
     );
   }
 
-  // Request permission only when the rider needs to share their location.
-  const permission = await Location.requestForegroundPermissionsAsync();
-
-  if (!permission.granted) {
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  if (status !== "granted") {
     throw new Error(
-      "Location permission was denied. Please allow location access or use the manual location option.",
+      "Location permission was denied. Please allow location access for Rider Buddy in your settings.",
     );
   }
+}
 
-  // Request a high-accuracy GPS reading.
-  let position: Location.LocationObject;
+/**
+ * Used by Rider SOS (`consults.tsx`) for high-accuracy breakdown pin + readable street name.
+ */
+export async function getCurrentBreakdownLocation(): Promise<BreakdownLocation> {
+  await ensureForegroundLocationReady();
 
-  try {
-    position = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High,
-    });
-  } catch {
-    throw new Error(
-      "We couldn't get your current location. Please try again or use the manual location option.",
-    );
-  }
+  const position = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.High,
+  });
 
   const { latitude, longitude, accuracy } = position.coords;
-
-  // Validate the GPS coordinates and accuracy.
-  if (
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    latitude < -90 ||
-    latitude > 90 ||
-    longitude < -180 ||
-    longitude > 180
-  ) {
-    throw new Error("Your device returned invalid GPS coordinates.");
-  }
-
-  if (accuracy === null || !Number.isFinite(accuracy)) {
-    throw new Error(
-      "GPS accuracy is unavailable. Please try again or use the manual location option.",
-    );
-  }
-
-  if (accuracy > MAX_GPS_ACCURACY_METERS) {
-    throw new Error(
-      `Your GPS signal is not accurate enough yet (${Math.round(accuracy)}m). Please move to an area with a clearer GPS signal and try again.`,
-    );
-  }
+  const formattedAddress = await reverseGeocodeCoordinates(latitude, longitude);
 
   return {
     latitude,
     longitude,
-    accuracy,
+    accuracy: accuracy ?? 0,
+    formattedAddress,
+  };
+}
+
+/**
+ * Used by Mechanic Mode ("Go Online Now") to broadcast live GPS to PATCH /api/mechanic/availability.
+ * Falls back to last known fix if fresh GPS lock is slow indoors.
+ */
+export async function getCurrentMechanicLocation(): Promise<MechanicLocation> {
+  await ensureForegroundLocationReady();
+
+  let position: Location.LocationObject | null = null;
+
+  try {
+    position = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+    });
+  } catch {
+    position = await Location.getLastKnownPositionAsync({
+      maxAge: 5 * 60 * 1000, // accept up to 5-min cached fix as fallback
+    });
+  }
+
+  if (!position) {
+    throw new Error(
+      "Unable to get a GPS lock right now. Try moving near a window or outdoors and tap Go Online again.",
+    );
+  }
+
+  const { latitude, longitude, accuracy } = position.coords;
+  const formattedAddress = await reverseGeocodeCoordinates(latitude, longitude);
+
+  return {
+    latitude,
+    longitude,
+    accuracy: accuracy ?? null,
+    formattedAddress,
   };
 }
