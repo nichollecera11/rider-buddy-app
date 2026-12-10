@@ -10,38 +10,60 @@ export const requestsStyles = StyleSheet.create({
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.sm,
+    paddingTop: 12,
+    paddingBottom: 6,
     gap: SPACING.sm,
+  },
+
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+    minWidth: 0,
+  },
+
+  menuBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
 
   headerTextGroup: {
     flex: 1,
+    minWidth: 0,
   },
 
   headerEyebrow: {
     fontFamily: FONTS.extraBold,
     fontSize: 10,
-    letterSpacing: 1.2,
+    letterSpacing: 1.1,
     color: COLORS.accentPurple,
     textTransform: "uppercase",
   },
 
   headerTitle: {
     fontFamily: FONTS.extraBold,
-    fontSize: 26,
+    fontSize: 22,
     color: COLORS.textDark,
-    letterSpacing: -0.5,
-    marginTop: 2,
+    letterSpacing: -0.4,
+    marginTop: 1,
   },
 
   headerSubtitle: {
     fontFamily: FONTS.medium,
     fontSize: 13,
     color: COLORS.textMuted,
-    marginTop: 4,
+    paddingHorizontal: SPACING.md,
+    marginBottom: 4,
   },
 
   countPill: {
@@ -49,7 +71,7 @@ export const requestsStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: RADIUS.full,
-    marginTop: 4,
+    flexShrink: 0,
   },
 
   countPillText: {
@@ -365,17 +387,6 @@ export const requestsStyles = StyleSheet.create({
     fontFamily: FONTS.extraBold,
     fontSize: 13,
     color: COLORS.darkBg,
-  },
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    flex: 1,
-  },
-
-  menuBtn: {
-    paddingTop: 4,
-    paddingRight: 4,
   },
 
   footerRightGroup: {

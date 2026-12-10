@@ -7,231 +7,770 @@ export const shopStyles = StyleSheet.create({
     backgroundColor: COLORS.bgLight,
   },
 
-  scrollContent: {
+  // Top Header (FB Marketplace Style)
+  topChrome: {
+    backgroundColor: COLORS.bgLight,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+    paddingBottom: 10,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
     paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.md,
+    paddingTop: 10,
+    paddingBottom: 8,
+  },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
+    minWidth: 0,
+  },
+  menuBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  headerTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 20,
+    color: COLORS.textDark,
+    letterSpacing: -0.5,
+    flexShrink: 1,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 0,
+  },
+  iconCircleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconCircleBtnDark: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.darkBg,
+  },
+
+  // Compact Search Pill
+  searchWrap: {
+    paddingHorizontal: SPACING.md,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    paddingHorizontal: 14,
+    height: 42,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: FONTS.medium,
+    fontSize: 14,
+    color: COLORS.textDark,
+    paddingVertical: 0,
+  },
+
+  // Feed Container
+  listContent: {
     paddingBottom: 116,
   },
 
-  // Header
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: SPACING.md,
-    gap: SPACING.sm,
-  },
-
-  headerTextGroup: {
-    flex: 1,
-  },
-
-  headerEyebrow: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    color: COLORS.accentPurple,
-    textTransform: "uppercase",
-  },
-
-  headerTitle: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 26,
-    color: COLORS.textDark,
-    letterSpacing: -0.5,
-    marginTop: 2,
-  },
-
-  headerSubtitle: {
-    fontFamily: FONTS.medium,
-    fontSize: 13,
-    color: COLORS.textMuted,
-    marginTop: 4,
-  },
-
-  comingSoonPill: {
-    backgroundColor: "#FFF3B0",
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-    marginTop: 4,
-  },
-
-  comingSoonPillText: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 10,
-    color: COLORS.darkBg,
-    letterSpacing: 0.6,
-  },
-
-  // Hero Card
-  heroCard: {
-    backgroundColor: COLORS.darkBg,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: COLORS.accentPurple,
-    marginBottom: SPACING.lg,
-  },
-
-  heroBadge: {
+  // Signature FB Marketplace Quick Pills Row
+  actionPillsRow: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
+    gap: 8,
+    paddingHorizontal: SPACING.md,
+    paddingTop: 12,
+    paddingBottom: 10,
+  },
+  actionPill: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
-    backgroundColor: "rgba(255, 215, 0, 0.14)",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    height: 38,
     borderRadius: RADIUS.full,
-    marginBottom: 12,
+    paddingHorizontal: 10,
+  },
+  actionPillActive: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.darkBg,
+  },
+  actionPillFitActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  actionPillText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textDark,
+  },
+  actionPillTextActive: {
+    color: COLORS.textLight,
+  },
+  actionPillTextFitActive: {
+    color: COLORS.darkBg,
   },
 
-  heroBadgeText: {
+  // Slim Active Bike Strip (Only shown when Fits My Bike is toggled ON)
+  activeBikeStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: SPACING.md,
+    marginBottom: 10,
+    backgroundColor: COLORS.softPurple,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  activeBikeLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+  activeBikeText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: 12,
+    color: COLORS.textDark,
+    flex: 1,
+  },
+  activeBikeName: {
+    fontFamily: FONTS.extraBold,
+    color: COLORS.accentPurple,
+  },
+  switchBikeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: COLORS.cardWhite,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  switchBikeBtnText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 11,
+    color: COLORS.accentPurple,
+  },
+
+  // Horizontal Category Chips (Window-shopping quick browse)
+  categoryScroll: {
+    marginBottom: 10,
+  },
+  categoryScrollContent: {
+    paddingHorizontal: SPACING.md,
+    gap: 8,
+  },
+  categoryChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  categoryChipActive: {
+    backgroundColor: COLORS.accentPurple,
+    borderColor: COLORS.accentPurple,
+  },
+  categoryChipText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textDark,
+  },
+  categoryChipTextActive: {
+    color: COLORS.textLight,
+  },
+
+  // Active Filter Banner (e.g., when filtering by a CDO Shop)
+  activeFilterBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: SPACING.md,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADIUS.md,
+    backgroundColor: "#FFF7CF",
+  },
+  activeFilterText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.darkBg,
+    flex: 1,
+  },
+  clearFilterText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+    color: COLORS.accentPurple,
+    marginLeft: 10,
+  },
+
+  // "Today's picks" + Location Anchor Row
+  picksHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.md,
+    paddingTop: 4,
+    paddingBottom: 10,
+    gap: 8,
+  },
+  picksTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 18,
+    color: COLORS.textDark,
+    letterSpacing: -0.3,
+    flex: 1,
+  },
+  locationBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  locationText: {
+    fontFamily: FONTS.bold,
+    fontSize: 13,
+    color: COLORS.accentPurple,
+  },
+
+  // 2-Column FB Marketplace Grid
+  gridRow: {
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+    marginBottom: 14,
+  },
+  gridTile: {
+    width: "49%",
+  },
+  gridTilePressed: {
+    opacity: 0.88,
+  },
+  tileImageWrap: {
+    width: "100%",
+    aspectRatio: 1,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.softPurple,
+    overflow: "hidden",
+    position: "relative",
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  tileImage: {
+    width: "100%",
+    height: "100%",
+  },
+  tileImagePlaceholder: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.softPurple,
+  },
+  fitsOverlayBadge: {
+    position: "absolute",
+    top: 7,
+    left: 7,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "rgba(24, 22, 27, 0.78)",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  fitsOverlayText: {
     fontFamily: FONTS.extraBold,
     fontSize: 10,
     color: COLORS.primary,
-    letterSpacing: 0.8,
   },
-
-  heroTitle: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 21,
-    color: COLORS.textLight,
-    letterSpacing: -0.4,
-    lineHeight: 27,
-  },
-
-  heroSubtitle: {
-    fontFamily: FONTS.medium,
-    fontSize: 13,
-    color: "#CFC7D8",
-    lineHeight: 19,
-    marginTop: 8,
-  },
-
-  heroPerksRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: SPACING.md,
-  },
-
-  heroPerkChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-
-  heroPerkText: {
-    fontFamily: FONTS.semiBold,
-    fontSize: 11,
-    color: COLORS.textLight,
-  },
-
-  // Categories Section
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-
-  sectionTitle: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 17,
-    color: COLORS.textDark,
-    letterSpacing: -0.3,
-  },
-
-  sectionHint: {
-    fontFamily: FONTS.bold,
-    fontSize: 11,
-    color: COLORS.accentPurple,
-  },
-
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 12,
-    marginBottom: SPACING.lg,
-  },
-
-  categoryCard: {
-    width: "48%",
-    backgroundColor: COLORS.cardWhite,
-    borderRadius: RADIUS.xl,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    padding: SPACING.md,
-  },
-
-  categoryIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.softPurple,
+  outOfStockOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: "rgba(24, 22, 27, 0.52)",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
   },
-
-  categoryTitle: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 14,
-    color: COLORS.textDark,
-    letterSpacing: -0.2,
-  },
-
-  categoryNote: {
-    fontFamily: FONTS.medium,
-    fontSize: 12,
-    color: COLORS.textMuted,
-    marginTop: 3,
-    lineHeight: 16,
-  },
-
-  // Need Parts Now CTA Card
-  ctaCard: {
+  outOfStockPill: {
     backgroundColor: COLORS.cardWhite,
-    borderRadius: RADIUS.xl,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    padding: SPACING.md,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
   },
-
-  ctaTitle: {
+  outOfStockText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.textDark,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  tileCaption: {
+    paddingTop: 6,
+    paddingHorizontal: 2,
+  },
+  tilePriceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 5,
+  },
+  tilePrice: {
     fontFamily: FONTS.extraBold,
     fontSize: 15,
     color: COLORS.textDark,
+    letterSpacing: -0.3,
+  },
+  tileTitle: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    color: COLORS.textDark,
+    marginTop: 1,
+  },
+  tileShopMeta: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 2,
   },
 
-  ctaSubtitle: {
+  // Loading & Empty States
+  centerBox: {
+    paddingVertical: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyCard: {
+    marginHorizontal: SPACING.md,
+    marginTop: 12,
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: SPACING.lg,
+    alignItems: "center",
+  },
+  emptyTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 16,
+    color: COLORS.textDark,
+    marginTop: 10,
+  },
+  emptySubtitle: {
     fontFamily: FONTS.medium,
     fontSize: 13,
     color: COLORS.textMuted,
-    lineHeight: 19,
+    textAlign: "center",
     marginTop: 4,
-    marginBottom: 14,
+    lineHeight: 18,
+  },
+  resetFilterBtn: {
+    marginTop: 14,
+    backgroundColor: COLORS.softPurple,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: RADIUS.full,
+  },
+  resetFilterBtnText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+    color: COLORS.accentPurple,
   },
 
-  ctaButton: {
-    backgroundColor: COLORS.primary,
+  // Bottom Sheets (Categories, Verified CDO Shops, Partner Application)
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(18, 9, 26, 0.55)",
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    backgroundColor: COLORS.bgLight,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
+    maxHeight: "82%",
+    paddingHorizontal: SPACING.md,
+    paddingTop: 10,
+    paddingBottom: SPACING.lg,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
     borderRadius: RADIUS.full,
-    height: 48,
+    backgroundColor: COLORS.borderLight,
+    alignSelf: "center",
+    marginBottom: 12,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  modalTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 18,
+    color: COLORS.textDark,
+  },
+  modalSubtitle: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    color: COLORS.textMuted,
+    lineHeight: 18,
+    marginBottom: 12,
+  },
+
+  // Category Sheet Rows
+  sheetOptionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: RADIUS.md,
+    marginBottom: 6,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  sheetOptionRowActive: {
+    backgroundColor: COLORS.softPurple,
+    borderColor: COLORS.accentPurple,
+  },
+  sheetOptionLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  sheetOptionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.softPurple,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sheetOptionTitle: {
+    fontFamily: FONTS.bold,
+    fontSize: 14,
+    color: COLORS.textDark,
+  },
+
+  // Verified CDO Shops Directory Rows (Inside Sheet)
+  shopRowCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 12,
+    marginBottom: 8,
+    gap: 10,
+  },
+  shopRowCardActive: {
+    borderColor: COLORS.accentPurple,
+    backgroundColor: COLORS.softPurple,
+  },
+  shopRowBody: {
+    flex: 1,
+  },
+  shopBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 4,
+  },
+  shopVerifiedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: COLORS.successBg,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  shopVerifiedText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.success,
+  },
+  shopFeaturedBadge: {
+    backgroundColor: "#FFF3B0",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  shopFeaturedText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.darkBg,
+  },
+  shopRowName: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+    color: COLORS.textDark,
+  },
+  shopRowAddress: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
+  listShopCtaBtn: {
+    marginTop: 10,
+    backgroundColor: COLORS.darkBg,
+    borderRadius: RADIUS.full,
+    height: 46,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
-
-  ctaButtonText: {
+  listShopCtaText: {
     fontFamily: FONTS.extraBold,
     fontSize: 14,
+    color: COLORS.primary,
+  },
+
+  // Partner Shop Form Fields
+  fieldLabel: {
+    fontFamily: FONTS.bold,
+    fontSize: 13,
+    color: COLORS.textDark,
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  modalInput: {
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 14,
+    height: 46,
+    fontFamily: FONTS.semiBold,
+    fontSize: 14,
+    color: COLORS.textDark,
+  },
+  modalTextArea: {
+    height: 82,
+    paddingTop: 12,
+    textAlignVertical: "top",
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    marginTop: 10,
+  },
+  switchTitle: {
+    fontFamily: FONTS.bold,
+    fontSize: 14,
+    color: COLORS.textDark,
+  },
+  switchSub: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 1,
+  },
+  modalSubmitBtn: {
+    marginTop: SPACING.md,
+    backgroundColor: COLORS.darkBg,
+    borderRadius: RADIUS.full,
+    height: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  modalSubmitBtnDisabled: {
+    opacity: 0.6,
+  },
+  modalSubmitText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 15,
+    color: COLORS.primary,
+  },
+  // Header Sell CTA Pill
+  sellHeaderBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.primary,
+  },
+  sellHeaderBtnText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
     color: COLORS.darkBg,
+  },
+
+  // Hybrid Segmented Source Tabs (All | Official Shops | Rider Buy & Sell)
+  sourceSegmentWrap: {
+    flexDirection: "row",
+    marginHorizontal: SPACING.md,
+    marginTop: 12,
+    marginBottom: 4,
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 3,
+    gap: 3,
+  },
+  sourceSegmentBtn: {
+    flex: 1,
+    height: 34,
+    borderRadius: RADIUS.full,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 8,
+  },
+  sourceSegmentBtnActive: {
+    backgroundColor: COLORS.darkBg,
+  },
+  sourceSegmentText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  sourceSegmentTextActive: {
+    color: COLORS.primary,
+    fontFamily: FONTS.extraBold,
+  },
+
+  // Hybrid Tile Badges (Official vs Rider + Swap OK + Negotiable)
+  sourceOverlayOfficial: {
+    position: "absolute",
+    bottom: 7,
+    left: 7,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "rgba(24, 22, 27, 0.84)",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  sourceOverlayOfficialText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 9,
+    color: COLORS.primary,
+    textTransform: "uppercase",
+    letterSpacing: 0.3,
+  },
+  sourceOverlayRider: {
+    position: "absolute",
+    bottom: 7,
+    left: 7,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "rgba(108, 63, 197, 0.90)",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  sourceOverlayRiderText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 9,
+    color: COLORS.textLight,
+    textTransform: "uppercase",
+    letterSpacing: 0.3,
+  },
+  swapOverlayBadge: {
+    position: "absolute",
+    top: 7,
+    right: 7,
+    backgroundColor: "#FFF3B0",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  swapOverlayText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 9,
+    color: COLORS.darkBg,
+    textTransform: "uppercase",
+  },
+  negoTag: {
+    backgroundColor: COLORS.softPurple,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: RADIUS.sm,
+  },
+  negoTagText: {
+    fontFamily: FONTS.bold,
+    fontSize: 9,
+    color: COLORS.accentPurple,
+  },
+
+  // Partner Status Card inside CDO Shops Sheet
+  partnerStatusCard: {
+    marginTop: 10,
+    backgroundColor: COLORS.softPurple,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  partnerStatusBody: {
+    flex: 1,
+  },
+  partnerStatusTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.textDark,
+  },
+  partnerStatusSub: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 2,
+    lineHeight: 16,
   },
 });

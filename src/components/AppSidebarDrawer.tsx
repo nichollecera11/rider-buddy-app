@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { resolveMediaUrl } from "../api/profile";
 import { COLORS } from "../constants/theme";
 import { useAuth } from "../context/AuthContext";
 import { styles } from "../styles/sideBarDrawer.styles";
@@ -49,6 +51,7 @@ export const AppSidebarDrawer: React.FC<AppSidebarDrawerProps> = ({
 
   const status = capabilities.mechanic_verification_status;
   const isMechanicMode = activeMode === "mechanic";
+  const avatarUri = resolveMediaUrl(user?.avatar_url);
 
   const navigateAndClose = (route: string) => {
     onClose();
@@ -136,11 +139,21 @@ export const AppSidebarDrawer: React.FC<AppSidebarDrawerProps> = ({
               style={styles.profileRow}
             >
               <View style={styles.avatarCircle}>
-                <Ionicons
-                  name={isMechanicMode ? "construct-outline" : "person-outline"}
-                  size={24}
-                  color={COLORS.accentPurple}
-                />
+                {avatarUri ? (
+                  <Image
+                    source={{ uri: avatarUri }}
+                    style={styles.avatarImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Ionicons
+                    name={
+                      isMechanicMode ? "construct-outline" : "person-outline"
+                    }
+                    size={24}
+                    color={COLORS.accentPurple}
+                  />
+                )}
               </View>
 
               <View style={styles.profileTextGroup}>

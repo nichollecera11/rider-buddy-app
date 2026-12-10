@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
+  Image,
   RefreshControl,
   ScrollView,
   Text,
@@ -10,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { resolveMediaUrl } from "../../api/profile";
 import { AppSidebarDrawer } from "../../components/AppSidebarDrawer";
 import { WorkspaceSwitcherCard } from "../../components/WorkspaceSwitcherCard";
 import { RIDER_DRAWER_GROUPS } from "../../constants/navigation";
@@ -26,9 +28,49 @@ function getInitials(name?: string | null): string {
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, logout, refreshMe } = useAuth();
+  const { user, capabilities, logout, refreshMe } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(false);
+
+  const verificationStatus = capabilities.rider_verification_status;
+  const avatarUri = resolveMediaUrl(user?.avatar_url);
+
+  const badgeMeta = (() => {
+    switch (verificationStatus) {
+      case "approved":
+        return {
+          label: "VERIFIED RIDER",
+          icon: "shield-checkmark" as const,
+          color: COLORS.success,
+          containerStyle: styles.badge,
+          textStyle: styles.badgeText,
+        };
+      case "pending":
+        return {
+          label: "ID UNDER REVIEW",
+          icon: "time" as const,
+          color: COLORS.warning,
+          containerStyle: [styles.badge, styles.badgePending],
+          textStyle: [styles.badgeText, styles.badgeTextPending],
+        };
+      case "rejected":
+        return {
+          label: "VERIFICATION REJECTED",
+          icon: "alert-circle" as const,
+          color: COLORS.danger,
+          containerStyle: [styles.badge, styles.badgeRejected],
+          textStyle: [styles.badgeText, styles.badgeTextRejected],
+        };
+      default:
+        return {
+          label: "UNVERIFIED RIDER",
+          icon: "shield-outline" as const,
+          color: COLORS.accentPurple,
+          containerStyle: [styles.badge, styles.badgeUnverified],
+          textStyle: [styles.badgeText, styles.badgeTextUnverified],
+        };
+    }
+  })();
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -37,13 +79,6 @@ export default function ProfileScreen() {
     } finally {
       setRefreshing(false);
     }
-  };
-
-  const handleComingSoon = (feature: string) => {
-    Alert.alert(
-      feature,
-      `${feature} is currently in development and will be available in an upcoming update.`,
-    );
   };
 
   const handleLogout = () => {
@@ -100,9 +135,19 @@ export default function ProfileScreen() {
         }
       >
         {/* User Identity Card */}
-        <View style={styles.profileCard}>
+        <TouchableOpacity
+          style={styles.profileCard}
+          activeOpacity={0.85}
+          onPress={() => router.push("/profile/edit" as any)}
+        >
           <View style={styles.avatarBox}>
-            <Text style={styles.avatarInitials}>{getInitials(user?.name)}</Text>
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarInitials}>
+                {getInitials(user?.name)}
+              </Text>
+            )}
           </View>
 
           <View style={styles.userInfo}>
@@ -112,18 +157,68 @@ export default function ProfileScreen() {
             <Text style={styles.userEmail} numberOfLines={1}>
               {user?.email || "rider@example.com"}
             </Text>
+            {user?.phone ? (
+              <Text style={styles.userMetaLine} numberOfLines={1}>
+                {user.phone}
+                {user?.address ? ` • ${user.address}` : ""}
+              </Text>
+            ) : null}
             <View style={styles.badgeRow}>
-              <View style={styles.badge}>
+              <View style={badgeMeta.containerStyle}>
                 <Ionicons
-                  name="shield-checkmark"
+                  name={badgeMeta.icon}
                   size={12}
-                  color={COLORS.success}
+                  color={badgeMeta.color}
                 />
-                <Text style={styles.badgeText}>VERIFIED RIDER</Text>
+                <Text style={badgeMeta.textStyle}>{badgeMeta.label}</Text>
               </View>
             </View>
           </View>
-        </View>
+
+          <View style={styles.editProfileBtn}>
+            <Ionicons
+              name="create-outline"
+              size={18}
+              color={COLORS.accentPurple}
+            />
+          </View>
+        </TouchableOpacity>
+
+        {/* Conditional Verify Rider ID Prompt */}
+        {verificationStatus !== "approved" && (
+          <TouchableOpacity
+            style={styles.verifyPromptBanner}
+            activeOpacity={0.85}
+            onPress={() => router.push("/profile/edit?tab=verify" as any)}
+          >
+            <View style={styles.verifyPromptLeft}>
+              <Ionicons
+                name={
+                  verificationStatus === "pending"
+                    ? "time-outline"
+                    : "id-card-outline"
+                }
+                size={22}
+                color={COLORS.primary}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.verifyPromptTitle}>
+                  {verificationStatus === "pending"
+                    ? "Rider ID Under Review"
+                    : verificationStatus === "rejected"
+                      ? "Resubmit Rider ID Verification"
+                      : "Verify Your Rider Profile"}
+                </Text>
+                <Text style={styles.verifyPromptSubtitle}>
+                  {verificationStatus === "pending"
+                    ? "We're checking your ID so you can post in Rider Buy & Sell."
+                    : "Required before posting parts in Rider Buy & Sell."}
+                </Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
+          </TouchableOpacity>
+        )}
 
         {/* Dual-Mode Workspace Switcher */}
         <WorkspaceSwitcherCard />
@@ -136,7 +231,7 @@ export default function ProfileScreen() {
           <TouchableOpacity
             style={styles.menuItem}
             activeOpacity={0.75}
-            onPress={() => router.push("/(tabs)/garage")}
+            onPress={() => router.push("/garage")}
           >
             <View style={styles.menuLeft}>
               <View style={[styles.menuIconBox, styles.iconBoxPurple]}>
@@ -203,7 +298,7 @@ export default function ProfileScreen() {
               <View style={styles.menuTextGroup}>
                 <Text style={styles.menuText}>Parts & Gear Shop</Text>
                 <Text style={styles.menuSubtext}>
-                  Browse upcoming partner marketplace
+                  Official shops & Rider Buy & Sell
                 </Text>
               </View>
             </View>
@@ -223,7 +318,34 @@ export default function ProfileScreen() {
           <TouchableOpacity
             style={styles.menuItem}
             activeOpacity={0.75}
-            onPress={() => router.push("/lto-documents")}
+            onPress={() => router.push("/profile/edit" as any)}
+          >
+            <View style={styles.menuLeft}>
+              <View style={[styles.menuIconBox, styles.iconBoxPurple]}>
+                <Ionicons
+                  name="person-circle-outline"
+                  size={20}
+                  color={COLORS.accentPurple}
+                />
+              </View>
+              <View style={styles.menuTextGroup}>
+                <Text style={styles.menuText}>Edit Profile & Rider ID</Text>
+                <Text style={styles.menuSubtext}>
+                  Photo, mobile number, address & KYC ID
+                </Text>
+              </View>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={COLORS.textMuted}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            activeOpacity={0.75}
+            onPress={() => router.push("/lto-documents" as any)}
           >
             <View style={styles.menuLeft}>
               <View style={[styles.menuIconBox, styles.iconBoxGreen]}>
@@ -240,19 +362,17 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             </View>
-            <View style={styles.menuRight}>
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={COLORS.textMuted}
-              />
-            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={COLORS.textMuted}
+            />
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.menuItem, styles.menuItemLast]}
             activeOpacity={0.75}
-            onPress={() => handleComingSoon("Security & Password")}
+            onPress={() => router.push("/security" as any)}
           >
             <View style={styles.menuLeft}>
               <View style={[styles.menuIconBox, styles.iconBoxAmber]}>
@@ -269,16 +389,11 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             </View>
-            <View style={styles.menuRight}>
-              <View style={styles.soonPill}>
-                <Text style={styles.soonPillText}>SOON</Text>
-              </View>
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={COLORS.textMuted}
-              />
-            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={COLORS.textMuted}
+            />
           </TouchableOpacity>
         </View>
 

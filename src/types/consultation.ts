@@ -42,6 +42,7 @@ export interface PendingQrScan {
 }
 
 export interface ConsultationDetail {
+  payment_method?: "cash" | "gcash" | "maya" | string | null;
   id: number;
   user_id: number;
   mechanic_id: number;

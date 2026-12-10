@@ -141,23 +141,34 @@ export default function RequestsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* HEADER */}
-      <View style={styles.headerLeft}>
-        <TouchableOpacity
-          accessibilityLabel="Open navigation menu"
-          onPress={() => setSidebarVisible(true)}
-          style={styles.menuBtn}
-        >
-          <Ionicons name="menu-outline" size={26} color={COLORS.textDark} />
-        </TouchableOpacity>
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <TouchableOpacity
+            accessibilityLabel="Open navigation menu"
+            onPress={() => setSidebarVisible(true)}
+            style={styles.menuBtn}
+          >
+            <Ionicons name="menu-outline" size={22} color={COLORS.textDark} />
+          </TouchableOpacity>
 
-        <View style={styles.headerTextGroup}>
-          <Text style={styles.headerEyebrow}>SERVICE ACTIVITY</Text>
-          <Text style={styles.headerTitle}>My Requests</Text>
-          <Text style={styles.headerSubtitle}>
-            Track your roadside assistance and diagnostic requests
-          </Text>
+          <View style={styles.headerTextGroup}>
+            <Text style={styles.headerEyebrow}>SERVICE ACTIVITY</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              My Requests
+            </Text>
+          </View>
         </View>
+
+        {!loading && requests.length > 0 && (
+          <View style={styles.countPill}>
+            <Text style={styles.countPillText}>{requests.length} TOTAL</Text>
+          </View>
+        )}
       </View>
+
+      <Text style={styles.headerSubtitle}>
+        Track your roadside assistance and diagnostic requests
+      </Text>
 
       {/* FILTER CHIPS */}
       {!loading && !error && requests.length > 0 && (

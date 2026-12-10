@@ -338,37 +338,56 @@ export const styles = StyleSheet.create({
     color: COLORS.accentPurple,
   },
 
-  // Quick 4-Column Service Row
-  servicesRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 8,
-    marginBottom: 18,
+  // Live Map & Mechanic Filter Chips
+  filterRowWrap: {
+    marginBottom: 16,
   },
-  serviceTile: {
-    flex: 1,
-    backgroundColor: COLORS.cardWhite,
-    borderRadius: RADIUS.lg,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
+  filterScrollContent: {
+    gap: 8,
+    paddingRight: SPACING.sm,
+  },
+  filterChip: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 6,
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
   },
-  serviceIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.md,
-    backgroundColor: "#FFF5C2",
+  filterChipActive: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.accentPurple,
+  },
+  filterChipLabel: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textDark,
+  },
+  filterChipLabelActive: {
+    color: COLORS.textLight,
+  },
+  filterCountBadge: {
+    backgroundColor: COLORS.softPurple,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: RADIUS.full,
+    minWidth: 20,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 7,
   },
-  serviceLabel: {
-    fontFamily: FONTS.bold,
-    fontSize: 11,
-    color: COLORS.textDark,
-    textAlign: "center",
+  filterCountBadgeActive: {
+    backgroundColor: COLORS.primary,
+  },
+  filterCountText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.accentPurple,
+  },
+  filterCountTextActive: {
+    color: COLORS.darkBg,
   },
 
   // Section Headers
@@ -507,6 +526,18 @@ export const styles = StyleSheet.create({
     fontFamily: FONTS.medium,
     fontSize: 13,
     color: COLORS.textMuted,
+  },
+  emptyFilterResetBtn: {
+    marginTop: 4,
+    backgroundColor: COLORS.softPurple,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADIUS.full,
+  },
+  emptyFilterResetText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.accentPurple,
   },
   mechanicRatingPill: {
     flexDirection: "row",

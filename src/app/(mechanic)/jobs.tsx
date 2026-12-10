@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    RefreshControl,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { mechanicApi } from "../../api/mechanic";
@@ -104,6 +104,17 @@ export default function MechanicJobsScreen() {
             <View style={styles.statusPill}>
               <Text style={styles.statusText}>{item.status}</Text>
             </View>
+            {item.payment_method ? (
+              <View style={styles.paymentPill}>
+                <Text style={styles.paymentPillText}>
+                  {item.payment_method === "gcash"
+                    ? "GCash"
+                    : item.payment_method === "maya"
+                      ? "Maya"
+                      : "Cash"}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           <Text style={styles.feeText}>

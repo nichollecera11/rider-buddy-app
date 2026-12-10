@@ -213,4 +213,16 @@ export const styles = StyleSheet.create({
     marginTop: 4,
     lineHeight: 19,
   },
+  paymentPill: {
+    backgroundColor: COLORS.softPurple,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  paymentPillText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.accentPurple,
+    textTransform: "uppercase",
+  },
 });

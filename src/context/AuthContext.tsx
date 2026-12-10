@@ -13,6 +13,7 @@ import { queryClient } from "../api/queryClient";
 import {
   AuthUser,
   MechanicProfileSummary,
+  SellerProfileSummary,
   UserCapabilities,
   WorkspaceMode,
 } from "../types/auth";
@@ -20,11 +21,19 @@ import storage from "../utils/storage";
 
 const DEFAULT_CAPABILITIES: UserCapabilities = {
   is_admin: false,
+  has_completed_profile: false,
+  is_verified_rider: false,
+  rider_verification_status: "none",
+  can_post_marketplace_listing: false,
   has_mechanic_profile: false,
   can_use_mechanic_mode: false,
   mechanic_verification_status: "none",
   has_seller_profile: false,
   is_verified_seller: false,
+  seller_type: "none",
+  seller_verification_status: "none",
+  is_official_partner_shop: false,
+  can_apply_partner_shop: true,
 };
 
 interface AuthContextType {
@@ -32,6 +41,7 @@ interface AuthContextType {
   token: string | null;
   capabilities: UserCapabilities;
   mechanicProfile: MechanicProfileSummary | null;
+  sellerProfile: SellerProfileSummary | null;
   activeMode: WorkspaceMode;
   loading: boolean;
   isInitializing: boolean;
@@ -42,8 +52,10 @@ interface AuthContextType {
     email: string,
     password: string,
     password_confirmation: string,
+    email_verification_token: string,
   ) => Promise<void>;
   refreshMe: () => Promise<AuthUser | null>;
+  applyMePayload: (meData: AuthUser) => Promise<void>;
   switchMode: (mode: WorkspaceMode) => Promise<boolean>;
 }
 
@@ -58,19 +70,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     useState<UserCapabilities>(DEFAULT_CAPABILITIES);
   const [mechanicProfile, setMechanicProfile] =
     useState<MechanicProfileSummary | null>(null);
+  const [sellerProfile, setSellerProfile] =
+    useState<SellerProfileSummary | null>(null);
+
   const [activeMode, setActiveMode] = useState<WorkspaceMode>("rider");
   const [loading, setLoading] = useState<boolean>(true);
 
   const applyMePayload = useCallback(async (meData: AuthUser) => {
-    const nextCapabilities = meData.capabilities ?? DEFAULT_CAPABILITIES;
+    const nextCapabilities: UserCapabilities = {
+      ...DEFAULT_CAPABILITIES,
+      ...(meData.capabilities ?? {}),
+    };
     const nextMechanicProfile = meData.mechanic_profile ?? null;
 
     setUser(meData);
     setCapabilities(nextCapabilities);
     setMechanicProfile(nextMechanicProfile);
+    setSellerProfile(meData.seller_profile ?? null);
     await storage.setUser(meData);
 
-    // If the user is no longer eligible for Mechanic Mode, snap back to Rider Mode
     if (!nextCapabilities.can_use_mechanic_mode) {
       setActiveMode("rider");
       await storage.setMode("rider");
@@ -94,6 +112,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setUser(null);
     setCapabilities(DEFAULT_CAPABILITIES);
     setMechanicProfile(null);
+    setSellerProfile(null);
     setActiveMode("rider");
     queryClient.clear();
   }, []);
@@ -129,11 +148,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         if (storedUser) {
           setUser(storedUser);
-          setCapabilities(storedUser.capabilities ?? DEFAULT_CAPABILITIES);
+          setCapabilities({
+            ...DEFAULT_CAPABILITIES,
+            ...(storedUser.capabilities ?? {}),
+          });
           setMechanicProfile(storedUser.mechanic_profile ?? null);
+          setSellerProfile(storedUser.seller_profile ?? null);
         }
 
-        // Hydrate fresh capabilities from backend before finalizing mode
         const freshUser = await refreshMe();
         const canUseMechanic =
           freshUser?.capabilities?.can_use_mechanic_mode ??
@@ -165,7 +187,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setUser(userData);
     setActiveMode("rider");
 
-    // Fetch capabilities & mechanic profile immediately after login
     await refreshMe();
   };
 
@@ -174,19 +195,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     email: string,
     password: string,
     password_confirmation: string,
+    email_verification_token: string,
   ) => {
-    await client.post("/register", {
+    const response = await client.post("/register", {
       name,
       email,
       password,
       password_confirmation,
+      email_verification_token,
     });
+    const { token: userToken, user: userData } = response.data;
+
+    if (userToken && userData) {
+      await storage.setToken(userToken);
+      await storage.setUser(userData);
+      await storage.setMode("rider");
+
+      setToken(userToken);
+      setUser(userData);
+      setActiveMode("rider");
+
+      await refreshMe();
+    }
   };
 
   const switchMode = useCallback(
     async (mode: WorkspaceMode): Promise<boolean> => {
       if (mode === "mechanic") {
-        // Verify latest eligibility before entering Mechanic Mode
         const latest = capabilities.can_use_mechanic_mode
           ? null
           : await refreshMe();
@@ -225,6 +260,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         token,
         capabilities,
         mechanicProfile,
+        sellerProfile,
         activeMode,
         loading,
         isInitializing: loading,
@@ -232,6 +268,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         register,
         logout,
         refreshMe,
+        applyMePayload,
         switchMode,
       }}
     >

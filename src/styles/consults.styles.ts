@@ -486,7 +486,39 @@ export const styles = StyleSheet.create({
   gpsSuccessHeader: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  gpsSuccessHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
+  },
+  gpsClearText: {
+    color: COLORS.accentPurple,
+    fontFamily: FONTS.bold,
+    fontSize: 11,
+  },
+  mapContainer: {
+    marginTop: 12,
+    borderRadius: RADIUS.lg,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  mapHintBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 8,
+    paddingHorizontal: 4,
+  },
+  mapHintText: {
+    flex: 1,
+    color: COLORS.textMuted,
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    lineHeight: 16,
   },
   gpsSuccessBadge: {
     color: COLORS.success,
@@ -670,5 +702,139 @@ export const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     fontSize: 11,
     color: COLORS.accentPurple,
+  },
+  // Quick-Service Preset Banner & Towing Filter
+  presetBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: COLORS.softPurple,
+    borderWidth: 1,
+    borderColor: COLORS.accentPurple,
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    marginBottom: SPACING.sm,
+    gap: 10,
+  },
+  presetBannerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
+  },
+  presetBannerText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.accentPurple,
+    flex: 1,
+  },
+  presetClearBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+  },
+  presetClearText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 11,
+    color: COLORS.textDark,
+  },
+
+  // One-Tap Symptom Chips
+  chipsLabel: {
+    fontFamily: FONTS.bold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    color: COLORS.textMuted,
+    textTransform: "uppercase",
+    marginBottom: 8,
+  },
+  symptomChipsWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: SPACING.md,
+  },
+  symptomChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.bgLight,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  symptomChipSelected: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.darkBg,
+  },
+  symptomChipText: {
+    fontFamily: FONTS.semiBold,
+    fontSize: 12,
+    color: COLORS.textDark,
+  },
+  symptomChipTextSelected: {
+    color: COLORS.primary,
+    fontFamily: FONTS.extraBold,
+  },
+
+  // Payment Preference Selector
+  paymentSection: {
+    marginTop: SPACING.md,
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+  },
+  paymentHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  paymentTitleLabel: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.textDark,
+  },
+  paymentNote: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: COLORS.textMuted,
+  },
+  paymentRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  paymentCard: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 11,
+    paddingHorizontal: 6,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.bgLight,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderLight,
+    gap: 4,
+  },
+  paymentCardSelected: {
+    backgroundColor: COLORS.softPurple,
+    borderColor: COLORS.accentPurple,
+  },
+  paymentOptionLabel: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+    color: COLORS.textDark,
+  },
+  paymentOptionLabelSelected: {
+    color: COLORS.accentPurple,
+  },
+  paymentOptionSub: {
+    fontFamily: FONTS.medium,
+    fontSize: 10,
+    color: COLORS.textMuted,
   },
 });

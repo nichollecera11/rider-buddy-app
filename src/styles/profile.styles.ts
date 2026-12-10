@@ -88,6 +88,7 @@ export const styles = StyleSheet.create({
     marginRight: SPACING.md,
     borderWidth: 2,
     borderColor: COLORS.primary,
+    overflow: "hidden",
   },
   avatarInitials: {
     color: COLORS.darkBg,
@@ -254,5 +255,70 @@ export const styles = StyleSheet.create({
     fontFamily: FONTS.medium,
     fontSize: 12,
     textAlign: "center",
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+  },
+  userMetaLine: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  badgePending: {
+    backgroundColor: "rgba(255, 152, 0, 0.14)",
+  },
+  badgeTextPending: {
+    color: COLORS.warning,
+  },
+  badgeRejected: {
+    backgroundColor: "rgba(244, 67, 54, 0.12)",
+  },
+  badgeTextRejected: {
+    color: COLORS.danger,
+  },
+  badgeUnverified: {
+    backgroundColor: COLORS.softPurple,
+  },
+  badgeTextUnverified: {
+    color: COLORS.accentPurple,
+  },
+  editProfileBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.softPurple,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 8,
+  },
+  verifyPromptBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: COLORS.darkBg,
+    borderRadius: RADIUS.xl,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 13,
+    marginBottom: SPACING.md,
+    gap: 10,
+  },
+  verifyPromptLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  verifyPromptTitle: {
+    color: COLORS.primary,
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+  },
+  verifyPromptSubtitle: {
+    color: COLORS.textLight,
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    marginTop: 1,
   },
 });

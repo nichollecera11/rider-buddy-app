@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { COLORS, FONTS, RADIUS, SPACING } from "../constants/theme";
 
 export const styles = StyleSheet.create({
@@ -6,94 +6,88 @@ export const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bgLight,
   },
-  header: {
+
+  // Top Interactive Map Stage (Maxim-inspired Command Radar)
+  mapSection: {
+    flex: 0.5,
+    position: "relative",
+    backgroundColor: COLORS.softPurple,
+  },
+  mapSectionExpanded: {
+    flex: 0.78,
+  },
+
+  // Floating Command Header
+  floatingTopBar: {
+    position: "absolute",
+    left: SPACING.md,
+    right: SPACING.md,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 14,
-    backgroundColor: COLORS.bgLight,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+    gap: 8,
+    zIndex: 20,
   },
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    flex: 1,
-  },
-  menuBtn: {
-    padding: 6,
-  },
-  headerEyebrow: {
-    color: COLORS.accentPurple,
-    fontFamily: FONTS.extraBold,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
-  },
-  headerTitle: {
-    color: COLORS.textDark,
-    fontFamily: FONTS.extraBold,
-    fontSize: 18,
-    letterSpacing: -0.4,
-  },
-  ratingPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
+  floatingIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.full,
     backgroundColor: COLORS.cardWhite,
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#18161B",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.12,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  onlineTogglePill: {
+    flex: 1,
+    height: 44,
     borderRadius: RADIUS.full,
-  },
-  ratingText: {
-    color: COLORS.textDark,
-    fontFamily: FONTS.extraBold,
-    fontSize: 13,
-  },
-
-  scrollContent: {
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.xl,
-  },
-
-  // Availability Hero Card
-  statusCard: {
-    backgroundColor: COLORS.darkBg,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    marginBottom: SPACING.lg,
-    borderWidth: 1,
-    borderColor: COLORS.accentPurple,
-  },
-  statusTopRow: {
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: SPACING.sm,
+    borderWidth: 1.5,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#18161B",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.14,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
   },
-  statusPill: {
+  onlineTogglePillActive: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.success,
+  },
+  onlineTogglePillOffline: {
+    backgroundColor: COLORS.cardWhite,
+    borderColor: COLORS.borderLight,
+  },
+  onlineToggleLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-  statusPillOnline: {
-    backgroundColor: "rgba(32, 165, 115, 0.22)",
-  },
-  statusPillOffline: {
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    gap: 8,
+    flex: 1,
+    paddingRight: 6,
   },
   statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
   },
   statusDotOnline: {
     backgroundColor: COLORS.success,
@@ -101,58 +95,259 @@ export const styles = StyleSheet.create({
   statusDotOffline: {
     backgroundColor: "#A69BB2",
   },
-  statusPillText: {
+  onlineToggleTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    letterSpacing: -0.2,
+  },
+  onlineToggleTitleActive: {
+    color: COLORS.textLight,
+  },
+  onlineToggleTitleOffline: {
+    color: COLORS.textDark,
+  },
+  onlineToggleSub: {
+    fontFamily: FONTS.medium,
+    fontSize: 10,
+  },
+  onlineToggleSubActive: {
+    color: "#52E0A8",
+  },
+  onlineToggleSubOffline: {
+    color: COLORS.textMuted,
+  },
+  onlineSwitchChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  onlineSwitchChipActive: {
+    backgroundColor: "rgba(82, 224, 168, 0.18)",
+  },
+  onlineSwitchChipOffline: {
+    backgroundColor: COLORS.primary,
+  },
+  onlineSwitchChipText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    letterSpacing: 0.3,
+  },
+  onlineSwitchChipTextActive: {
+    color: "#52E0A8",
+  },
+  onlineSwitchChipTextOffline: {
+    color: COLORS.darkBg,
+  },
+
+  walletPill: {
+    height: 44,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#18161B",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.12,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  walletPillText: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+  },
+
+  // Selected Rider Pin Floating Preview Toast
+  selectedJobToast: {
+    position: "absolute",
+    left: SPACING.md,
+    right: SPACING.md,
+    bottom: 72,
+    backgroundColor: COLORS.darkBg,
+    borderRadius: RADIUS.xl,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: COLORS.accentPurple,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    zIndex: 18,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#18161B",
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.22,
+        shadowRadius: 12,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
+  },
+  selectedJobToastInfo: {
+    flex: 1,
+  },
+  selectedJobToastTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 2,
+  },
+  toastTypeBadgeSos: {
+    backgroundColor: "rgba(244, 67, 54, 0.22)",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  toastTypeTextSos: {
+    color: "#FF7B72",
+    fontFamily: FONTS.extraBold,
+    fontSize: 9,
+  },
+  toastTypeBadgeStd: {
+    backgroundColor: "rgba(255, 214, 41, 0.18)",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+  toastTypeTextStd: {
+    color: COLORS.primary,
+    fontFamily: FONTS.extraBold,
+    fontSize: 9,
+  },
+  selectedJobToastName: {
+    color: COLORS.textLight,
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+  },
+  selectedJobToastMeta: {
+    color: "#CFC7D8",
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    marginTop: 2,
+  },
+  toastNavBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.full,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  toastPrimaryBtn: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 14,
+    height: 36,
+    borderRadius: RADIUS.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  toastPrimaryBtnText: {
+    color: COLORS.darkBg,
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+  },
+  toastCloseBtn: {
+    padding: 4,
+  },
+
+  // Bottom Map Overlay Badges
+  mapBottomOverlay: {
+    position: "absolute",
+    left: SPACING.md,
+    right: 68,
+    bottom: 26,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    zIndex: 15,
+  },
+  radarBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: "rgba(24, 22, 27, 0.88)",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADIUS.full,
+  },
+  radarDotActive: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.danger,
+  },
+  radarDotIdle: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.success,
+  },
+  radarBadgeText: {
+    color: COLORS.textLight,
     fontFamily: FONTS.bold,
     fontSize: 12,
   },
-  statusPillTextOnline: {
-    color: "#52E0A8",
-  },
-  statusPillTextOffline: {
-    color: "#D3CADC",
-  },
-  statusTitle: {
-    color: COLORS.textLight,
-    fontFamily: FONTS.extraBold,
-    fontSize: 22,
-    letterSpacing: -0.6,
-    marginBottom: 4,
-  },
-  statusSubtitle: {
-    color: "#CFC7D8",
-    fontFamily: FONTS.medium,
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: SPACING.md,
-  },
-  toggleBtn: {
-    height: 50,
+  expandMapBtn: {
+    width: 36,
+    height: 36,
     borderRadius: RADIUS.full,
-    flexDirection: "row",
+    backgroundColor: COLORS.cardWhite,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
   },
-  toggleBtnGoOnline: {
-    backgroundColor: COLORS.primary,
+
+  // Curved Bottom Command Sheet
+  sheetContainer: {
+    flex: 0.5,
+    backgroundColor: COLORS.bgLight,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    marginTop: -18,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderColor: COLORS.borderLight,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#18161B",
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
   },
-  toggleBtnGoOffline: {
-    backgroundColor: COLORS.accentPurple,
+  sheetContainerCollapsed: {
+    flex: 0.22,
   },
-  toggleBtnDisabled: {
-    opacity: 0.65,
+  sheetHandleWrap: {
+    alignItems: "center",
+    paddingVertical: 8,
   },
-  toggleBtnTextDark: {
-    color: COLORS.darkBg,
-    fontFamily: FONTS.extraBold,
-    fontSize: 15,
-    letterSpacing: -0.2,
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#D5CEDD",
   },
-  toggleBtnTextLight: {
-    color: COLORS.textLight,
-    fontFamily: FONTS.extraBold,
-    fontSize: 15,
-    letterSpacing: -0.2,
+  scrollContent: {
+    paddingHorizontal: SPACING.md,
+    paddingTop: 4,
+    paddingBottom: SPACING.xl,
   },
 
   // Section Headers
@@ -160,7 +355,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: 10,
   },
   sectionEyebrow: {
     color: COLORS.textMuted,
@@ -172,56 +367,14 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     color: COLORS.textDark,
     fontFamily: FONTS.extraBold,
-    fontSize: 18,
+    fontSize: 17,
     letterSpacing: -0.4,
-    marginTop: 2,
+    marginTop: 1,
   },
   sectionLink: {
     color: COLORS.accentPurple,
     fontFamily: FONTS.bold,
     fontSize: 13,
-  },
-
-  // 2x2 Metrics Grid
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 12,
-    marginBottom: SPACING.lg,
-  },
-  statCard: {
-    width: "48%",
-    backgroundColor: COLORS.cardWhite,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-  },
-  statCardHighlight: {
-    backgroundColor: "#FFF8D9",
-    borderColor: "#F2D55C",
-  },
-  statIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.softPurple,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
-  },
-  statValue: {
-    color: COLORS.textDark,
-    fontFamily: FONTS.extraBold,
-    fontSize: 26,
-    letterSpacing: -0.8,
-  },
-  statLabel: {
-    color: COLORS.textMuted,
-    fontFamily: FONTS.semiBold,
-    fontSize: 12,
-    marginTop: 2,
   },
 
   // Active Consultation Card
@@ -231,13 +384,13 @@ export const styles = StyleSheet.create({
     padding: SPACING.md,
     borderWidth: 1.5,
     borderColor: COLORS.accentPurple,
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
   },
   activeHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10,
+    marginBottom: 8,
   },
   badgeRow: {
     flexDirection: "row",
@@ -287,21 +440,21 @@ export const styles = StyleSheet.create({
   activeBikeText: {
     color: COLORS.accentPurple,
     fontFamily: FONTS.bold,
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 2,
   },
   activeIssue: {
     color: COLORS.textMuted,
     fontFamily: FONTS.medium,
     fontSize: 13,
-    lineHeight: 19,
-    marginTop: 8,
+    lineHeight: 18,
+    marginTop: 6,
   },
   activeLocationRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginTop: 10,
+    marginTop: 8,
   },
   activeLocationText: {
     color: COLORS.textDark,
@@ -309,8 +462,29 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     flex: 1,
   },
+  activeActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 12,
+  },
+  navSecondaryBtn: {
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.softPurple,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  navSecondaryText: {
+    color: COLORS.accentPurple,
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+  },
   activeActionBtn: {
-    marginTop: 14,
+    flex: 1,
     backgroundColor: COLORS.darkBg,
     borderRadius: RADIUS.full,
     height: 44,
@@ -325,29 +499,126 @@ export const styles = StyleSheet.create({
     fontSize: 14,
   },
 
-  // Empty & Error states
-  emptyCard: {
+  // Pending Radar Queue Cards
+  pendingCard: {
     backgroundColor: COLORS.cardWhite,
     borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    marginBottom: 10,
+  },
+  pendingCardSelected: {
+    borderColor: COLORS.accentPurple,
+    borderWidth: 1.5,
+    backgroundColor: "#FDFAFF",
+  },
+  pendingTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+  distanceChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#FFF8D9",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  distanceChipText: {
+    color: COLORS.darkBg,
+    fontFamily: FONTS.extraBold,
+    fontSize: 11,
+  },
+  pendingFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 10,
+    gap: 8,
+  },
+  pendingFeeText: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+  },
+  pendingAcceptBtn: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 16,
+    height: 36,
+    borderRadius: RADIUS.full,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  pendingAcceptText: {
+    color: COLORS.darkBg,
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+  },
+
+  // Compact 4-Column KPI Strip
+  statsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: SPACING.md,
+  },
+  statMiniCard: {
+    flex: 1,
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
     alignItems: "center",
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    marginBottom: SPACING.lg,
+  },
+  statMiniCardHighlight: {
+    backgroundColor: "#FFF8D9",
+    borderColor: "#F2D55C",
+  },
+  statMiniValue: {
+    color: COLORS.textDark,
+    fontFamily: FONTS.extraBold,
+    fontSize: 20,
+    letterSpacing: -0.5,
+  },
+  statMiniLabel: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.semiBold,
+    fontSize: 10,
+    marginTop: 2,
+    textAlign: "center",
+  },
+
+  // Empty & Loading states
+  emptyCard: {
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.md,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    marginBottom: SPACING.md,
   },
   emptyTitle: {
     color: COLORS.textDark,
     fontFamily: FONTS.extraBold,
-    fontSize: 15,
-    marginTop: 10,
+    fontSize: 14,
+    marginTop: 8,
   },
   emptySubtitle: {
     color: COLORS.textMuted,
     fontFamily: FONTS.medium,
-    fontSize: 13,
+    fontSize: 12,
     textAlign: "center",
     marginTop: 4,
-    lineHeight: 18,
+    lineHeight: 17,
   },
   loadingCenter: {
     flex: 1,

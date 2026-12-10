@@ -1,0 +1,235 @@
+import { StyleSheet } from "react-native";
+import { COLORS, FONTS, RADIUS, SPACING } from "../constants/theme";
+
+export const partOrdersStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.bgLight,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+    backgroundColor: COLORS.bgLight,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 18,
+    color: COLORS.textDark,
+    letterSpacing: -0.3,
+  },
+  headerSpacer: {
+    width: 38,
+  },
+  filterScroll: {
+    maxHeight: 52,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+  },
+  filterScrollContent: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 9,
+    gap: 8,
+  },
+  filterPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+  },
+  filterPillActive: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.darkBg,
+  },
+  filterPillText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textDark,
+  },
+  filterPillTextActive: {
+    color: COLORS.primary,
+  },
+  scrollContent: {
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xl,
+  },
+  centerBox: {
+    paddingVertical: SPACING.xl,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orderCard: {
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: SPACING.md,
+    marginBottom: 12,
+  },
+  orderTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+    gap: 8,
+  },
+  orderNumber: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.accentPurple,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.softPurple,
+  },
+  statusBadgeSuccess: {
+    backgroundColor: COLORS.successBg,
+  },
+  statusBadgeWarning: {
+    backgroundColor: "#FFF3B0",
+  },
+  statusBadgeDanger: {
+    backgroundColor: "rgba(244, 67, 54, 0.12)",
+  },
+  statusBadgeText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 11,
+    color: COLORS.accentPurple,
+    textTransform: "uppercase",
+  },
+  statusTextSuccess: {
+    color: COLORS.success,
+  },
+  statusTextWarning: {
+    color: COLORS.darkBg,
+  },
+  statusTextDanger: {
+    color: COLORS.danger,
+  },
+  shopName: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 15,
+    color: COLORS.textDark,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  metaText: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.textMuted,
+    flex: 1,
+  },
+  itemsBox: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+    gap: 6,
+  },
+  itemLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  itemName: {
+    flex: 1,
+    fontFamily: FONTS.semiBold,
+    fontSize: 13,
+    color: COLORS.textDark,
+  },
+  itemPrice: {
+    fontFamily: FONTS.bold,
+    fontSize: 13,
+    color: COLORS.textDark,
+  },
+  orderFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+  },
+  totalLabel: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: COLORS.textMuted,
+  },
+  totalValue: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 18,
+    color: COLORS.textDark,
+  },
+  cancelBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: "rgba(244, 67, 54, 0.4)",
+    backgroundColor: "rgba(244, 67, 54, 0.08)",
+  },
+  cancelBtnText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+    color: COLORS.danger,
+  },
+  emptyCard: {
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: SPACING.lg,
+    alignItems: "center",
+  },
+  emptyTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 16,
+    color: COLORS.textDark,
+    marginTop: 10,
+  },
+  emptySubtitle: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    color: COLORS.textMuted,
+    textAlign: "center",
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  browseBtn: {
+    marginTop: 14,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: RADIUS.full,
+  },
+  browseBtnText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.darkBg,
+  },
+});

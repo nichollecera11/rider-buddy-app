@@ -8,6 +8,7 @@ export type ConsultationStatus =
 export type ConsultationType = "sos" | "standard";
 
 export interface MechanicConsultation {
+  payment_method?: "cash" | "gcash" | "maya" | string | null;
   id: number;
   user_id: number;
   mechanic_id: number;
@@ -194,6 +195,8 @@ export interface MechanicApplicationDraft {
   diagnosticFeeBase: string;
   serviceFeeStartsAt: string;
   emergencyContact: string;
+  offersVulcanizing: boolean;
+  offersMobileRescue: boolean;
   is247: boolean;
   offersTowing: boolean;
   latitude: number | null;
@@ -220,6 +223,8 @@ export interface MechanicOwnProfile {
   service_fee_starts_at: string | number | null;
   latitude: number | null;
   longitude: number | null;
+  offers_vulcanizing: boolean;
+  offers_mobile_rescue: boolean;
   is_24_7: boolean;
   offers_towing: boolean;
   verification_status: "pending" | "approved" | "rejected";
@@ -240,6 +245,8 @@ export interface UpdateMechanicShopPayload {
   years_experience?: number;
   diagnostic_fee_base?: number;
   service_fee_starts_at?: number | null;
+  offers_vulcanizing?: boolean;
+  offers_mobile_rescue?: boolean;
   is_24_7?: boolean;
   offers_towing?: boolean;
 }

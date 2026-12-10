@@ -24,11 +24,11 @@ const TAB_CONFIG: Record<string, TabConfig> = {
     activeIcon: "home",
     inactiveIcon: "home-outline",
   },
-  garage: {
-    label: "Garage",
-    href: "/(tabs)/garage",
-    activeIcon: "bicycle",
-    inactiveIcon: "bicycle-outline",
+  shop: {
+    label: "Shop",
+    href: "/(tabs)/shop",
+    activeIcon: "storefront",
+    inactiveIcon: "storefront-outline",
   },
   consults: {
     label: "SOS",

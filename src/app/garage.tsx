@@ -12,18 +12,15 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ltoApi } from "../../api/lto";
-import {
-  fetchArchivedMotorcycles,
-  fetchMotorcycles,
-} from "../../api/motorcycles";
-import { AppSidebarDrawer } from "../../components/AppSidebarDrawer";
-import { RIDER_DRAWER_GROUPS } from "../../constants/navigation";
-import { COLORS } from "../../constants/theme";
-import { garageStyles } from "../../styles/garage.styles";
-import type { LtoComplianceRecord } from "../../types/lto";
-import { Motorcycle } from "../../types/motorcycle";
-import { getLtoBadgeInfo, getLtoTonePalette } from "../../utils/ltoStatus";
+import { ltoApi } from "../api/lto";
+import { fetchArchivedMotorcycles, fetchMotorcycles } from "../api/motorcycles";
+import { AppSidebarDrawer } from "../components/AppSidebarDrawer";
+import { RIDER_DRAWER_GROUPS } from "../constants/navigation";
+import { COLORS } from "../constants/theme";
+import { garageStyles } from "../styles/garage.styles";
+import type { LtoComplianceRecord } from "../types/lto";
+import { Motorcycle } from "../types/motorcycle";
+import { getLtoBadgeInfo, getLtoTonePalette } from "../utils/ltoStatus";
 
 export default function GarageScreen() {
   const [sidebarVisible, setSidebarVisible] = useState(false);
@@ -99,7 +96,7 @@ export default function GarageScreen() {
       motorcycle.engine_capacity ? `${motorcycle.engine_capacity} cc` : null,
     ].filter(Boolean);
 
-    return details.join(" • ");
+    return details.join(" \u2022 ");
   }
 
   function handleRegister() {
@@ -333,7 +330,7 @@ export default function GarageScreen() {
 
                           <Text style={garageStyles.bikeCardDetails}>
                             Plate: {motorcycle.plate_number}
-                            {specs ? ` • ${specs}` : ""}
+                            {specs ? ` \u2022 ${specs}` : ""}
                           </Text>
 
                           <View style={garageStyles.ltoCardPillRow}>
@@ -453,7 +450,7 @@ export default function GarageScreen() {
 
                           <Text style={garageStyles.bikeCardDetails}>
                             Plate: {motorcycle.plate_number}
-                            {specs ? ` • ${specs}` : ""}
+                            {specs ? ` \u2022 ${specs}` : ""}
                           </Text>
                         </View>
                       </View>

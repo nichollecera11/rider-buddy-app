@@ -4,6 +4,9 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Linking,
+  Platform,
   ScrollView,
   StatusBar,
   Text,
@@ -53,6 +56,10 @@ type Mechanic = {
   diagnostic_fee_base?: string | number | null;
   is_available?: boolean | number;
   is_verified?: boolean | number;
+  is_24_7?: boolean | number;
+  offers_towing?: boolean | number;
+  offers_vulcanizing?: boolean | number;
+  offers_mobile_rescue?: boolean | number;
   latitude?: number | string | null;
   longitude?: number | string | null;
   rating?: number | string | null;
@@ -68,12 +75,51 @@ type HomeLtoAlert = {
   openAllVault: boolean;
 };
 
-const QUICK_SERVICES = [
-  { id: "roadside", label: "Roadside", icon: "build-outline" },
-  { id: "tire", label: "Tire Care", icon: "disc-outline" },
-  { id: "battery", label: "Battery", icon: "battery-charging-outline" },
-  { id: "tow", label: "Towing", icon: "car-outline" },
-] as const;
+type MapFilterId = "all" | "vulcanizing" | "towing" | "24_7";
+
+const MAP_FILTERS: ReadonlyArray<{
+  id: MapFilterId;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
+  { id: "all", label: "All", icon: "grid-outline" },
+  { id: "vulcanizing", label: "Vulcanizing", icon: "disc-outline" },
+  { id: "towing", label: "Towing", icon: "car-outline" },
+  { id: "24_7", label: "24/7", icon: "time-outline" },
+];
+
+function isTruthyFlag(value: boolean | number | null | undefined): boolean {
+  return value === true || value === 1;
+}
+
+function isVulcanizingMechanic(mechanic: Mechanic): boolean {
+  if (isTruthyFlag(mechanic.offers_vulcanizing)) return true;
+  const spec = (mechanic.specialization ?? "").toLowerCase();
+  return (
+    spec.includes("vulcan") ||
+    spec.includes("tire") ||
+    spec.includes("tyre") ||
+    spec.includes("flat")
+  );
+}
+
+function offersMobileRescue(mechanic: Mechanic): boolean {
+  if (
+    mechanic.offers_mobile_rescue === undefined ||
+    mechanic.offers_mobile_rescue === null
+  ) {
+    return true;
+  }
+  return isTruthyFlag(mechanic.offers_mobile_rescue);
+}
+
+function matchesMapFilter(mechanic: Mechanic, filter: MapFilterId): boolean {
+  if (filter === "all") return true;
+  if (filter === "vulcanizing") return isVulcanizingMechanic(mechanic);
+  if (filter === "towing") return isTruthyFlag(mechanic.offers_towing);
+  if (filter === "24_7") return isTruthyFlag(mechanic.is_24_7);
+  return true;
+}
 
 function parseCoord(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined || value === "") return null;
@@ -105,6 +151,7 @@ export default function HomeScreen() {
   const [selectedMechanicId, setSelectedMechanicId] = useState<number | null>(
     null,
   );
+  const [activeFilter, setActiveFilter] = useState<MapFilterId>("all");
 
   const [riderCoords, setRiderCoords] = useState<MapCoordinates | null>(null);
   const [locationLabel, setLocationLabel] = useState("Locating you...");
@@ -419,7 +466,7 @@ export default function HomeScreen() {
   };
 
   // Exclude own mechanic profile in dual-mode and sort by nearest when GPS is ready
-  const visibleMechanics = useMemo(() => {
+  const sortedMechanics = useMemo(() => {
     const filtered = mechanics.filter(
       (m) => !(mechanicProfile?.id && m.id === mechanicProfile.id),
     );
@@ -451,11 +498,26 @@ export default function HomeScreen() {
     });
   }, [mechanics, mechanicProfile?.id, riderCoords]);
 
-  const availableMechanicsCount = useMemo(
-    () =>
-      visibleMechanics.filter(
-        (m) => m.is_available === true || m.is_available === 1,
+  const filterCounts = useMemo<Record<MapFilterId, number>>(
+    () => ({
+      all: sortedMechanics.length,
+      vulcanizing: sortedMechanics.filter((m) =>
+        matchesMapFilter(m, "vulcanizing"),
       ).length,
+      towing: sortedMechanics.filter((m) => matchesMapFilter(m, "towing"))
+        .length,
+      "24_7": sortedMechanics.filter((m) => matchesMapFilter(m, "24_7")).length,
+    }),
+    [sortedMechanics],
+  );
+
+  const visibleMechanics = useMemo(
+    () => sortedMechanics.filter((m) => matchesMapFilter(m, activeFilter)),
+    [sortedMechanics, activeFilter],
+  );
+
+  const availableMechanicsCount = useMemo(
+    () => visibleMechanics.filter((m) => isTruthyFlag(m.is_available)).length,
     [visibleMechanics],
   );
 
@@ -463,6 +525,21 @@ export default function HomeScreen() {
     () => visibleMechanics.find((m) => m.id === selectedMechanicId) ?? null,
     [visibleMechanics, selectedMechanicId],
   );
+
+  const handleSelectFilter = (filterId: MapFilterId) => {
+    setActiveFilter(filterId);
+    setSelectedMechanicId(null);
+  };
+
+  const activeFilterMeta =
+    MAP_FILTERS.find((f) => f.id === activeFilter) ?? MAP_FILTERS[0];
+
+  const sectionTitleText =
+    activeFilter === "all"
+      ? "Mechanics near you"
+      : activeFilter === "24_7"
+        ? "24/7 mechanics near you"
+        : `${activeFilterMeta.label} near you`;
 
   const formatPeso = (amount: string | number | null | undefined): string => {
     if (amount === null || amount === undefined || amount === "") {
@@ -489,6 +566,47 @@ export default function HomeScreen() {
     [riderCoords],
   );
 
+  const openDirectionsToShop = useCallback((mechanic: Mechanic) => {
+    const lat = parseCoord(mechanic.latitude);
+    const lng = parseCoord(mechanic.longitude);
+    if (lat === null || lng === null) {
+      Alert.alert(
+        "Location Unavailable",
+        "This shop hasn't pinned its GPS coordinates yet.",
+      );
+      return;
+    }
+
+    const label = encodeURIComponent(
+      mechanic.shop_name || mechanic.name || "Shop Location",
+    );
+    const googleUrl =
+      Platform.OS === "ios"
+        ? `https://maps.apple.com/?daddr=${lat},${lng}&q=${label}`
+        : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    const wazeUrl = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
+
+    Alert.alert(
+      "Navigate to Shop",
+      `Open directions to ${mechanic.shop_name || mechanic.name || "this shop"}?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Google Maps",
+          onPress: () => {
+            void Linking.openURL(googleUrl);
+          },
+        },
+        {
+          text: "Waze",
+          onPress: () => {
+            void Linking.openURL(wazeUrl);
+          },
+        },
+      ],
+    );
+  }, []);
+
   const mapMarkers = useMemo<MapMarker[]>(() => {
     const markers: MapMarker[] = [];
 
@@ -504,26 +622,31 @@ export default function HomeScreen() {
     }
 
     for (const mechanic of visibleMechanics) {
-      const isAvailable =
-        mechanic.is_available === true || mechanic.is_available === 1;
+      const isAvailable = isTruthyFlag(mechanic.is_available);
       const lat = parseCoord(mechanic.latitude);
       const lng = parseCoord(mechanic.longitude);
 
       if (!isAvailable || lat === null || lng === null) continue;
 
       const dist = getDistanceLabel(mechanic);
+      const isVulc = isVulcanizingMechanic(mechanic);
+      const isMobile = offersMobileRescue(mechanic);
+
       markers.push({
         id: `mechanic-${mechanic.id}`,
         latitude: lat,
         longitude: lng,
         title: mechanic.shop_name || mechanic.name || "Verified Mechanic",
         subtitle: [
-          mechanic.specialization || "Roadside Mechanic",
+          isVulc
+            ? "Vulcanizing"
+            : mechanic.specialization || "Roadside Mechanic",
+          isMobile ? "Mobile Rescue" : "Walk-In Only",
           dist ? `${dist} away` : null,
         ]
           .filter(Boolean)
           .join(" • "),
-        kind: "mechanic",
+        kind: isVulc ? "vulcanizing" : "mechanic",
         selected: mechanic.id === selectedMechanicId,
       });
     }
@@ -548,7 +671,7 @@ export default function HomeScreen() {
 
   const switchMotorcycle = () => {
     if (motorcycles.length < 2) {
-      router.push("/(tabs)/garage");
+      router.push("/garage");
       return;
     }
     const idx = motorcycles.findIndex((m) => m.id === selectedMotorcycleId);
@@ -638,11 +761,16 @@ export default function HomeScreen() {
               </Text>
               <Text style={styles.selectedMechanicToastMeta} numberOfLines={1}>
                 {[
+                  isVulcanizingMechanic(selectedMechanic)
+                    ? "Vulcanizing"
+                    : null,
+                  offersMobileRescue(selectedMechanic)
+                    ? "Mobile Rescue"
+                    : "Walk-In Only",
                   Number(selectedMechanic.rating) > 0
                     ? `★ ${Number(selectedMechanic.rating).toFixed(1)}`
                     : "★ New",
                   getDistanceLabel(selectedMechanic),
-                  formatPeso(selectedMechanic.diagnostic_fee_base),
                 ]
                   .filter(Boolean)
                   .join(" • ")}
@@ -651,10 +779,26 @@ export default function HomeScreen() {
 
             <TouchableOpacity
               style={styles.selectedMechanicToastBtn}
-              onPress={() => router.push("/(tabs)/consults")}
+              onPress={() => {
+                if (!offersMobileRescue(selectedMechanic)) {
+                  openDirectionsToShop(selectedMechanic);
+                  return;
+                }
+                const wantsTire =
+                  activeFilter === "vulcanizing" ||
+                  isVulcanizingMechanic(selectedMechanic);
+                router.push({
+                  pathname: "/(tabs)/consults",
+                  params: wantsTire ? { preset: "tire" } : undefined,
+                });
+              }}
               activeOpacity={0.85}
             >
-              <Text style={styles.selectedMechanicToastBtnText}>Book SOS</Text>
+              <Text style={styles.selectedMechanicToastBtnText}>
+                {offersMobileRescue(selectedMechanic)
+                  ? "Book SOS"
+                  : "Directions"}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -674,7 +818,9 @@ export default function HomeScreen() {
             <Text style={styles.nearbyBadgeText}>
               {loadingMechanics
                 ? "Scanning nearby..."
-                : `${availableMechanicsCount} mechanic${availableMechanicsCount === 1 ? "" : "s"} online`}
+                : activeFilter === "all"
+                  ? `${availableMechanicsCount} mechanic${availableMechanicsCount === 1 ? "" : "s"} online`
+                  : `${availableMechanicsCount} ${activeFilterMeta.label.toLowerCase()} online`}
             </Text>
           </View>
 
@@ -716,7 +862,17 @@ export default function HomeScreen() {
           <TouchableOpacity
             style={styles.sosBar}
             activeOpacity={0.88}
-            onPress={() => router.push("/(tabs)/consults")}
+            onPress={() =>
+              router.push({
+                pathname: "/(tabs)/consults",
+                params:
+                  activeFilter === "vulcanizing"
+                    ? { preset: "tire" }
+                    : activeFilter === "towing"
+                      ? { preset: "tow" }
+                      : undefined,
+              })
+            }
           >
             <View style={styles.sosBarLeft}>
               <View style={styles.sosIconCircle}>
@@ -827,34 +983,70 @@ export default function HomeScreen() {
             </TouchableOpacity>
           ) : null}
 
-          {/* 4 Quick Service Shortcuts */}
-          <View style={styles.servicesRow}>
-            {QUICK_SERVICES.map((service) => (
-              <TouchableOpacity
-                key={service.id}
-                style={styles.serviceTile}
-                activeOpacity={0.82}
-                onPress={() => router.push("/(tabs)/consults")}
-              >
-                <View style={styles.serviceIconBox}>
-                  <Ionicons
-                    name={service.icon}
-                    size={20}
-                    color={COLORS.darkBg}
-                  />
-                </View>
-                <Text style={styles.serviceLabel} numberOfLines={1}>
-                  {service.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          {/* Live Map & Nearby Mechanics Filter Chips */}
+          <View style={styles.filterRowWrap}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterScrollContent}
+            >
+              {MAP_FILTERS.map((filter) => {
+                const isActive = activeFilter === filter.id;
+                const count = filterCounts[filter.id];
+
+                return (
+                  <TouchableOpacity
+                    key={filter.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    style={[
+                      styles.filterChip,
+                      isActive && styles.filterChipActive,
+                    ]}
+                    activeOpacity={0.82}
+                    onPress={() => handleSelectFilter(filter.id)}
+                  >
+                    <Ionicons
+                      name={filter.icon}
+                      size={15}
+                      color={isActive ? COLORS.primary : COLORS.accentPurple}
+                    />
+                    <Text
+                      style={[
+                        styles.filterChipLabel,
+                        isActive && styles.filterChipLabelActive,
+                      ]}
+                    >
+                      {filter.label}
+                    </Text>
+                    {!loadingMechanics ? (
+                      <View
+                        style={[
+                          styles.filterCountBadge,
+                          isActive && styles.filterCountBadgeActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.filterCountText,
+                            isActive && styles.filterCountTextActive,
+                          ]}
+                        >
+                          {count}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
           </View>
 
           {/* Nearby Mechanics Strip (Tapping selects their pin on the map) */}
           <View style={styles.sectionHeader}>
             <View>
               <Text style={styles.sectionEyebrow}>TAP TO LOCATE ON MAP</Text>
-              <Text style={styles.sectionTitle}>Mechanics near you</Text>
+              <Text style={styles.sectionTitle}>{sectionTitleText}</Text>
             </View>
             <TouchableOpacity onPress={() => router.push("/(tabs)/consults")}>
               <Text style={styles.sectionLink}>See all</Text>
@@ -871,13 +1063,26 @@ export default function HomeScreen() {
           ) : visibleMechanics.length === 0 ? (
             <View style={styles.emptyMechanicsCard}>
               <Ionicons
-                name="construct-outline"
+                name={activeFilterMeta.icon}
                 size={24}
                 color={COLORS.textMuted}
               />
               <Text style={styles.emptyMechanicsText}>
-                No mechanics available right now.
+                {activeFilter === "all"
+                  ? "No mechanics available right now."
+                  : `No ${activeFilterMeta.label.toLowerCase()} providers nearby right now.`}
               </Text>
+              {activeFilter !== "all" ? (
+                <TouchableOpacity
+                  style={styles.emptyFilterResetBtn}
+                  activeOpacity={0.85}
+                  onPress={() => handleSelectFilter("all")}
+                >
+                  <Text style={styles.emptyFilterResetText}>
+                    Show all mechanics
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : (
             <ScrollView
@@ -886,10 +1091,8 @@ export default function HomeScreen() {
               contentContainerStyle={styles.mechanicCarousel}
             >
               {visibleMechanics.map((mechanic) => {
-                const isAvailable =
-                  mechanic.is_available === true || mechanic.is_available === 1;
-                const isVerified =
-                  mechanic.is_verified === true || mechanic.is_verified === 1;
+                const isAvailable = isTruthyFlag(mechanic.is_available);
+                const isVerified = isTruthyFlag(mechanic.is_verified);
                 const isSelected = mechanic.id === selectedMechanicId;
                 const distLabel = getDistanceLabel(mechanic);
 

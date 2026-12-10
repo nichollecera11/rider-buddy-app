@@ -53,6 +53,8 @@ export default function MechanicProfileScreen() {
   const [yearsExperience, setYearsExperience] = useState("");
   const [diagnosticFee, setDiagnosticFee] = useState("");
   const [serviceStartsAt, setServiceStartsAt] = useState("");
+  const [offersVulcanizing, setOffersVulcanizing] = useState(false);
+  const [offersMobileRescue, setOffersMobileRescue] = useState(true);
   const [is247, setIs247] = useState(false);
   const [offersTowing, setOffersTowing] = useState(false);
 
@@ -156,6 +158,12 @@ export default function MechanicProfileScreen() {
         ? String(p.service_fee_starts_at)
         : "",
     );
+    setOffersVulcanizing(Boolean(p?.offers_vulcanizing));
+    setOffersMobileRescue(
+      p?.offers_mobile_rescue === undefined || p?.offers_mobile_rescue === null
+        ? true
+        : Boolean(p.offers_mobile_rescue),
+    );
     setIs247(Boolean(p?.is_24_7));
     setOffersTowing(Boolean(p?.offers_towing));
     setEditVisible(true);
@@ -233,6 +241,8 @@ export default function MechanicProfileScreen() {
       specialization: specialization.trim() || null,
       bio: bio.trim() || null,
       emergency_contact: emergencyContact.trim() || null,
+      offers_vulcanizing: offersVulcanizing,
+      offers_mobile_rescue: offersMobileRescue,
       is_24_7: is247,
       offers_towing: offersTowing,
       service_fee_starts_at: parsedServiceStart,
@@ -378,6 +388,34 @@ export default function MechanicProfileScreen() {
                   </Text>
                 </View>
               ) : null}
+
+              {fullProfile?.offers_vulcanizing ? (
+                <View style={styles.capabilityPill}>
+                  <Ionicons
+                    name="disc-outline"
+                    size={13}
+                    color={COLORS.primary}
+                  />
+                  <Text style={styles.capabilityPillText}>Vulcanizing</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.capabilityPill}>
+                <Ionicons
+                  name={
+                    fullProfile?.offers_mobile_rescue === false
+                      ? "storefront-outline"
+                      : "navigate-outline"
+                  }
+                  size={13}
+                  color={COLORS.textLight}
+                />
+                <Text style={styles.capabilityPillText}>
+                  {fullProfile?.offers_mobile_rescue === false
+                    ? "Walk-In Only"
+                    : "Mobile Rescue"}
+                </Text>
+              </View>
 
               {fullProfile?.is_24_7 ? (
                 <View style={styles.capabilityPill}>
@@ -660,6 +698,41 @@ export default function MechanicProfileScreen() {
                 placeholder="Tell riders about your tools, brands you service, or response time."
                 placeholderTextColor={COLORS.textMuted}
               />
+
+              <View style={styles.switchRow}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={styles.switchTitle}>
+                    Offers Vulcanizing / Tire Repair
+                  </Text>
+                  <Text style={styles.switchSubtitle}>
+                    Shows a Vulcanizing badge, tire map pin, and matches Flat
+                    Tire filters
+                  </Text>
+                </View>
+                <Switch
+                  value={offersVulcanizing}
+                  onValueChange={setOffersVulcanizing}
+                  trackColor={{ false: "#D5CEDD", true: COLORS.accentPurple }}
+                  thumbColor={offersVulcanizing ? COLORS.primary : "#FFFFFF"}
+                />
+              </View>
+
+              <View style={styles.switchRow}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={styles.switchTitle}>Roadside Mobile Rescue</Text>
+                  <Text style={styles.switchSubtitle}>
+                    {offersMobileRescue
+                      ? "Accepts live in-app SOS dispatch to stranded riders"
+                      : "Walk-In Shop Only — still pinned on the map for Directions"}
+                  </Text>
+                </View>
+                <Switch
+                  value={offersMobileRescue}
+                  onValueChange={setOffersMobileRescue}
+                  trackColor={{ false: "#D5CEDD", true: COLORS.accentPurple }}
+                  thumbColor={offersMobileRescue ? COLORS.primary : "#FFFFFF"}
+                />
+              </View>
 
               <View style={styles.switchRow}>
                 <View style={{ flex: 1, paddingRight: 10 }}>

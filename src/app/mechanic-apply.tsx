@@ -91,6 +91,8 @@ export default function MechanicApplyScreen() {
   const [diagnosticFeeBase, setDiagnosticFeeBase] = useState("250");
   const [serviceFeeStartsAt, setServiceFeeStartsAt] = useState("");
   const [emergencyContact, setEmergencyContact] = useState("");
+  const [offersVulcanizing, setOffersVulcanizing] = useState(false);
+  const [offersMobileRescue, setOffersMobileRescue] = useState(true);
   const [is247, setIs247] = useState(false);
   const [offersTowing, setOffersTowing] = useState(false);
   const [latitude, setLatitude] = useState<number | null>(null);
@@ -148,6 +150,8 @@ export default function MechanicApplyScreen() {
           diagnosticFeeBase,
           serviceFeeStartsAt,
           emergencyContact,
+          offersVulcanizing,
+          offersMobileRescue,
           is247,
           offersTowing,
           latitude,
@@ -236,6 +240,13 @@ export default function MechanicApplyScreen() {
           if (profile.emergency_contact) {
             setEmergencyContact(profile.emergency_contact);
           }
+          setOffersVulcanizing(Boolean(profile.offers_vulcanizing));
+          setOffersMobileRescue(
+            profile.offers_mobile_rescue === undefined ||
+              profile.offers_mobile_rescue === null
+              ? true
+              : Boolean(profile.offers_mobile_rescue),
+          );
           setIs247(Boolean(profile.is_24_7));
           setOffersTowing(Boolean(profile.offers_towing));
           if (profile.latitude != null) setLatitude(Number(profile.latitude));
@@ -267,6 +278,13 @@ export default function MechanicApplyScreen() {
           setDiagnosticFeeBase(parsed.diagnosticFeeBase || "250");
           setServiceFeeStartsAt(parsed.serviceFeeStartsAt || "");
           setEmergencyContact(parsed.emergencyContact || "");
+          setOffersVulcanizing(Boolean(parsed.offersVulcanizing));
+          setOffersMobileRescue(
+            parsed.offersMobileRescue === undefined ||
+              parsed.offersMobileRescue === null
+              ? true
+              : Boolean(parsed.offersMobileRescue),
+          );
           setIs247(Boolean(parsed.is247));
           setOffersTowing(Boolean(parsed.offersTowing));
           setLatitude(parsed.latitude ?? null);
@@ -589,6 +607,8 @@ export default function MechanicApplyScreen() {
       if (emergencyContact.trim()) {
         formData.append("emergency_contact", emergencyContact.trim());
       }
+      formData.append("offers_vulcanizing", offersVulcanizing ? "1" : "0");
+      formData.append("offers_mobile_rescue", offersMobileRescue ? "1" : "0");
       formData.append("is_24_7", is247 ? "1" : "0");
       formData.append("offers_towing", offersTowing ? "1" : "0");
       if (latitude !== null) formData.append("latitude", String(latitude));
@@ -1007,6 +1027,22 @@ export default function MechanicApplyScreen() {
                 onChangeText={setBio}
               />
 
+              <View style={styles.toggleRow}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={styles.toggleLabel}>Roadside Mobile Rescue</Text>
+                  <Text style={styles.toggleHint}>
+                    {offersMobileRescue
+                      ? "Accepts live in-app SOS dispatch to stranded riders"
+                      : "Walk-In Shop Only — still pinned on the map for Directions"}
+                  </Text>
+                </View>
+                <Switch
+                  value={offersMobileRescue}
+                  onValueChange={setOffersMobileRescue}
+                  trackColor={{ false: "#D4CED8", true: COLORS.accentPurple }}
+                  thumbColor={COLORS.primary}
+                />
+              </View>
               <View style={styles.toggleRow}>
                 <View style={{ flex: 1, paddingRight: 10 }}>
                   <Text style={styles.toggleLabel}>24/7 Emergency Support</Text>

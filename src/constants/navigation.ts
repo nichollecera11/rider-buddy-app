@@ -12,7 +12,7 @@ export const RIDER_DRAWER_GROUPS: DrawerNavGroup[] = [
       {
         label: "My Garage",
         icon: "bicycle-outline",
-        route: "/(tabs)/garage",
+        route: "/garage",
       },
       {
         label: "Request Roadside Help",
@@ -28,6 +28,11 @@ export const RIDER_DRAWER_GROUPS: DrawerNavGroup[] = [
         label: "Parts & Gear Shop",
         icon: "storefront-outline",
         route: "/(tabs)/shop",
+      },
+      {
+        label: "My Listings",
+        icon: "pricetag-outline",
+        route: "/marketplace/my-listings",
       },
     ],
   },
