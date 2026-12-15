@@ -3,35 +3,37 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    Switch,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
-    createPartListing,
-    fetchBrands,
-    fetchCategories,
-    fetchPartById,
-    updatePartListing,
+  createPartListing,
+  fetchBrands,
+  fetchCategories,
+  fetchPartById,
+  updatePartListing,
 } from "../../api/marketplace";
+import { fetchMotorcycles } from "../../api/motorcycles";
 import { COLORS } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 import { sellListingStyles as styles } from "../../styles/sellListing.styles";
 import type {
-    MarketplaceBrand,
-    MarketplaceCategory,
-    PartImage,
+  MarketplaceBrand,
+  MarketplaceCategory,
+  PartImage,
 } from "../../types/marketplace";
+import type { Motorcycle } from "../../types/motorcycle";
 
 interface LocalPhoto {
   uri: string;
@@ -39,7 +41,30 @@ interface LocalPhoto {
   type: string;
 }
 
+type ListingType = "part" | "motorcycle";
+type TransmissionType = "automatic" | "manual" | "semi_automatic";
+type PapersStatusType =
+  | "complete_or_cr"
+  | "open_deed"
+  | "registered"
+  | "for_renewal"
+  | "no_papers";
+
 const MAX_PHOTOS = 5;
+
+const TRANSMISSION_OPTIONS: { key: TransmissionType; label: string }[] = [
+  { key: "automatic", label: "Automatic / CVT" },
+  { key: "manual", label: "Manual" },
+  { key: "semi_automatic", label: "Semi-Auto" },
+];
+
+const PAPERS_OPTIONS: { key: PapersStatusType; label: string }[] = [
+  { key: "complete_or_cr", label: "Complete OR/CR" },
+  { key: "open_deed", label: "Open Deed of Sale" },
+  { key: "registered", label: "Updated Registration" },
+  { key: "for_renewal", label: "For Renewal" },
+  { key: "no_papers", label: "No Papers / Track Only" },
+];
 
 function toLocalPhoto(
   asset: ImagePicker.ImagePickerAsset,
@@ -71,15 +96,22 @@ export default function SellListingScreen() {
 
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
   const [brands, setBrands] = useState<MarketplaceBrand[]>([]);
+  const [garageBikes, setGarageBikes] = useState<Motorcycle[]>([]);
   const [loadingInit, setLoadingInit] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  // Listing mode
+  const [listingType, setListingType] = useState<ListingType>("part");
+  const [selectedGarageBikeId, setSelectedGarageBikeId] = useState<
+    number | null
+  >(null);
 
   // Photos
   const [existingImages, setExistingImages] = useState<PartImage[]>([]);
   const [removedImageIds, setRemovedImageIds] = useState<number[]>([]);
   const [newPhotos, setNewPhotos] = useState<LocalPhoto[]>([]);
 
-  // Form fields
+  // Common Form fields
   const [partName, setPartName] = useState("");
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -99,15 +131,25 @@ export default function SellListingScreen() {
   const [isOpenForSwap, setIsOpenForSwap] = useState(false);
   const [swapPreferences, setSwapPreferences] = useState("");
 
+  // Motorcycle-specific fields
+  const [yearModel, setYearModel] = useState("");
+  const [odometerKm, setOdometerKm] = useState("");
+  const [engineCc, setEngineCc] = useState("");
+  const [transmission, setTransmission] =
+    useState<TransmissionType>("automatic");
+  const [papersStatus, setPapersStatus] =
+    useState<PapersStatusType>("complete_or_cr");
+
   const totalPhotosCount = existingImages.length + newPhotos.length;
   const remainingPhotoSlots = Math.max(0, MAX_PHOTOS - totalPhotosCount);
 
   const loadInitialData = useCallback(async () => {
     try {
       setLoadingInit(true);
-      const [catsRes, brandsRes, partRes] = await Promise.allSettled([
+      const [catsRes, brandsRes, bikesRes, partRes] = await Promise.allSettled([
         fetchCategories(),
         fetchBrands(),
+        fetchMotorcycles(),
         editId ? fetchPartById(editId) : Promise.resolve(null),
       ]);
 
@@ -125,8 +167,16 @@ export default function SellListingScreen() {
         }
       }
 
+      if (bikesRes.status === "fulfilled") {
+        setGarageBikes(bikesRes.value);
+      }
+
       if (partRes.status === "fulfilled" && partRes.value) {
         const p = partRes.value;
+        const specs = p.motorcycle_specs;
+
+        setListingType(p.listing_type === "motorcycle" ? "motorcycle" : "part");
+        setSelectedGarageBikeId(specs?.user_motorcycle_id ?? null);
         setPartName(p.part_name || "");
         setPrice(String(p.price?.raw ?? ""));
         setCategoryId(p.category_id);
@@ -152,6 +202,13 @@ export default function SellListingScreen() {
         setIsOpenForSwap(Boolean(p.is_open_for_swap));
         setSwapPreferences(p.swap_preferences || "");
         setExistingImages(p.images || []);
+
+        if (specs?.year_model) setYearModel(String(specs.year_model));
+        if (specs?.odometer_km != null)
+          setOdometerKm(String(specs.odometer_km));
+        if (specs?.engine_cc) setEngineCc(String(specs.engine_cc));
+        if (specs?.transmission) setTransmission(specs.transmission);
+        if (specs?.papers_status) setPapersStatus(specs.papers_status);
       }
     } finally {
       setLoadingInit(false);
@@ -161,6 +218,35 @@ export default function SellListingScreen() {
   useEffect(() => {
     void loadInitialData();
   }, [loadInitialData]);
+
+  const handleSelectGarageBike = (bike: Motorcycle) => {
+    if (selectedGarageBikeId === bike.id) {
+      setSelectedGarageBikeId(null);
+      return;
+    }
+
+    setSelectedGarageBikeId(bike.id);
+
+    const brandLabel = bike.brand?.name ? `${bike.brand.name} ` : "";
+    const yearSuffix = bike.year_model ? ` (${bike.year_model})` : "";
+    setPartName(`${brandLabel}${bike.model}${yearSuffix}`.trim());
+
+    if (bike.brand_id) {
+      setBrandId(bike.brand_id);
+    } else if (bike.brand?.name) {
+      const matched = brands.find(
+        (b) => b.name.toLowerCase() === bike.brand?.name.toLowerCase(),
+      );
+      if (matched) setBrandId(matched.id);
+    }
+
+    if (bike.year_model) setYearModel(String(bike.year_model));
+    if (bike.engine_capacity) setEngineCc(String(bike.engine_capacity));
+    if (bike.current_odometer != null) {
+      setOdometerKm(String(bike.current_odometer));
+    }
+    setCondition("used");
+  };
 
   const handlePickFromGallery = async () => {
     if (remainingPhotoSlots <= 0) {
@@ -230,9 +316,19 @@ export default function SellListingScreen() {
   const handleSubmit = async () => {
     const cleanName = partName.trim();
     const numericPrice = Number(price.replace(/,/g, "").trim());
+    const fallbackCategoryId =
+      categoryId ??
+      categories.find((c) => c.name.toLowerCase().includes("motor"))?.id ??
+      categories[0]?.id ??
+      null;
 
     if (!cleanName) {
-      Alert.alert("Missing Title", "Please enter an item name.");
+      Alert.alert(
+        "Missing Title",
+        listingType === "motorcycle"
+          ? "Please enter the motorcycle brand & model."
+          : "Please enter an item name.",
+      );
       return;
     }
     if (
@@ -243,41 +339,88 @@ export default function SellListingScreen() {
       Alert.alert("Invalid Price", "Please enter a valid price in PHP.");
       return;
     }
-    if (!categoryId || !brandId) {
-      Alert.alert("Missing Selection", "Please select a category and brand.");
+    if (!fallbackCategoryId || !brandId) {
+      Alert.alert("Missing Selection", "Please select a brand and category.");
       return;
     }
+
+    if (listingType === "motorcycle") {
+      const yr = Number.parseInt(yearModel.trim(), 10);
+      if (!yearModel.trim() || !Number.isFinite(yr) || yr < 1980 || yr > 2030) {
+        Alert.alert(
+          "Year Model Required",
+          "Please enter a valid motorcycle year model (e.g., 2022).",
+        );
+        return;
+      }
+      const cc = Number.parseInt(engineCc.trim(), 10);
+      if (!engineCc.trim() || !Number.isFinite(cc) || cc <= 0) {
+        Alert.alert(
+          "Engine CC Required",
+          "Please enter the engine displacement in cc (e.g., 125 or 155).",
+        );
+        return;
+      }
+    }
+
     if (isOpenForSwap && !swapPreferences.trim()) {
       Alert.alert(
         "Swap Preferences Needed",
-        "Describe what parts or gear you're open to swapping for.",
+        "Describe what parts, gear, or unit you're open to swapping for.",
       );
       return;
     }
 
     const formData = new FormData();
+    formData.append("listing_type", listingType);
     formData.append("part_name", cleanName);
     formData.append("price", String(numericPrice));
-    formData.append("category_id", String(categoryId));
+    formData.append("category_id", String(fallbackCategoryId));
     formData.append("brand_id", String(brandId));
     formData.append("condition", condition);
-    formData.append("type", partType);
+    formData.append(
+      "type",
+      listingType === "motorcycle" ? "original" : partType,
+    );
     formData.append(
       "stock_quantity",
-      String(Math.max(1, Number.parseInt(stockQuantity, 10) || 1)),
+      listingType === "motorcycle"
+        ? "1"
+        : String(Math.max(1, Number.parseInt(stockQuantity, 10) || 1)),
     );
     formData.append("is_negotiable", isNegotiable ? "1" : "0");
-    formData.append("is_universal", isUniversal ? "1" : "0");
+    formData.append(
+      "is_universal",
+      listingType === "motorcycle" ? "0" : isUniversal ? "1" : "0",
+    );
     formData.append("is_open_for_swap", isOpenForSwap ? "1" : "0");
+
+    if (listingType === "motorcycle") {
+      formData.append("year_model", yearModel.trim());
+      formData.append("engine_cc", engineCc.trim());
+      formData.append("transmission", transmission);
+      formData.append("papers_status", papersStatus);
+
+      if (odometerKm.trim()) {
+        formData.append(
+          "odometer_km",
+          String(
+            Math.max(0, Number.parseInt(odometerKm.replace(/,/g, ""), 10) || 0),
+          ),
+        );
+      }
+      if (selectedGarageBikeId) {
+        formData.append("user_motorcycle_id", String(selectedGarageBikeId));
+      }
+    } else if (oemCompatibility.trim()) {
+      formData.append("oem_compatibility", oemCompatibility.trim());
+    }
 
     if (isOpenForSwap && swapPreferences.trim()) {
       formData.append("swap_preferences", swapPreferences.trim());
     }
     if (location.trim()) {
       formData.append("location", location.trim());
-    }
-    if (oemCompatibility.trim()) {
-      formData.append("oem_compatibility", oemCompatibility.trim());
     }
     if (description.trim()) {
       formData.append("description", description.trim());
@@ -411,10 +554,73 @@ export default function SellListingScreen() {
               <Text style={styles.quotaSub}>
                 {capabilities.is_official_partner_shop
                   ? "Unlimited listings with in-app pickup & install checkout."
-                  : "Post up to 5 active items for free. Buyers contact you directly."}
+                  : "Post up to 5 active items or 2nd-hand bikes for free."}
               </Text>
             </View>
           </View>
+
+          {/* Listing Type Selector */}
+          {!isEditing && (
+            <View style={styles.typeSwitchRow}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={[
+                  styles.typeSwitchCard,
+                  listingType === "part" && styles.typeSwitchCardActive,
+                ]}
+                onPress={() => {
+                  setListingType("part");
+                  setSelectedGarageBikeId(null);
+                }}
+              >
+                <Ionicons
+                  name="construct-outline"
+                  size={18}
+                  color={
+                    listingType === "part" ? COLORS.primary : COLORS.textDark
+                  }
+                />
+                <Text
+                  style={[
+                    styles.typeSwitchText,
+                    listingType === "part" && styles.typeSwitchTextActive,
+                  ]}
+                >
+                  Parts & Gear
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={[
+                  styles.typeSwitchCard,
+                  listingType === "motorcycle" && styles.typeSwitchCardActive,
+                ]}
+                onPress={() => {
+                  setListingType("motorcycle");
+                  setCondition("used");
+                }}
+              >
+                <Ionicons
+                  name="bicycle"
+                  size={18}
+                  color={
+                    listingType === "motorcycle"
+                      ? COLORS.primary
+                      : COLORS.textDark
+                  }
+                />
+                <Text
+                  style={[
+                    styles.typeSwitchText,
+                    listingType === "motorcycle" && styles.typeSwitchTextActive,
+                  ]}
+                >
+                  Motorcycle
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Photos Card */}
           <View style={styles.card}>
@@ -422,7 +628,9 @@ export default function SellListingScreen() {
               Photos ({totalPhotosCount}/{MAX_PHOTOS})
             </Text>
             <Text style={styles.cardHint}>
-              Clear photos sell faster. First photo becomes the cover thumbnail.
+              {listingType === "motorcycle"
+                ? "Add clear shots of front, side, odometer, and OR/CR (hide sensitive info)."
+                : "Clear photos sell faster. First photo becomes the cover thumbnail."}
             </Text>
 
             {totalPhotosCount > 0 && (
@@ -510,15 +718,66 @@ export default function SellListingScreen() {
 
           {/* Core Details Card */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Item Details</Text>
+            <Text style={styles.cardTitle}>
+              {listingType === "motorcycle"
+                ? "Motorcycle Details"
+                : "Item Details"}
+            </Text>
+
+            {/* Optional Garage Auto-Fill for Motorcycles */}
+            {listingType === "motorcycle" && garageBikes.length > 0 && (
+              <View style={styles.garageBox}>
+                <View style={styles.garageHeaderRow}>
+                  <Ionicons
+                    name="shield-checkmark"
+                    size={16}
+                    color={COLORS.accentPurple}
+                  />
+                  <Text style={styles.garageTitle}>
+                    Fill from My Garage (Verified Badge)
+                  </Text>
+                </View>
+                <Text style={styles.garageHint}>
+                  Tap your registered bike to auto-fill specs and display a
+                  Verified OR/CR badge.
+                </Text>
+                <View style={styles.chipRow}>
+                  {garageBikes.map((bike) => {
+                    const active = selectedGarageBikeId === bike.id;
+                    return (
+                      <TouchableOpacity
+                        key={bike.id}
+                        style={[styles.chip, active && styles.garageChipActive]}
+                        onPress={() => handleSelectGarageBike(bike)}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            active && styles.garageChipTextActive,
+                          ]}
+                        >
+                          {bike.brand?.name} {bike.model} ({bike.plate_number})
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
 
             <Text style={[styles.fieldLabel, styles.fieldLabelFirst]}>
-              Item Name *
+              {listingType === "motorcycle"
+                ? "Motorcycle Brand & Model *"
+                : "Item Name *"}
             </Text>
             <TextInput
               value={partName}
               onChangeText={setPartName}
-              placeholder="e.g., Click 125i Stock Pipe, LS2 Full-Face Helmet"
+              placeholder={
+                listingType === "motorcycle"
+                  ? "e.g., Honda Click 125i v3 (2023)"
+                  : "e.g., Click 125i Stock Pipe, LS2 Full-Face Helmet"
+              }
               placeholderTextColor={COLORS.textMuted}
               style={styles.input}
             />
@@ -529,33 +788,131 @@ export default function SellListingScreen() {
                 <TextInput
                   value={price}
                   onChangeText={setPrice}
-                  placeholder="1500"
+                  placeholder={listingType === "motorcycle" ? "58000" : "1500"}
                   placeholderTextColor={COLORS.textMuted}
                   keyboardType="numeric"
                   style={styles.input}
                 />
               </View>
 
-              {capabilities.is_official_partner_shop && (
+              {listingType === "part" &&
+                capabilities.is_official_partner_shop && (
+                  <View style={styles.halfCol}>
+                    <Text style={styles.fieldLabel}>Stock Qty *</Text>
+                    <TextInput
+                      value={stockQuantity}
+                      onChangeText={setStockQuantity}
+                      placeholder="1"
+                      placeholderTextColor={COLORS.textMuted}
+                      keyboardType="number-pad"
+                      style={styles.input}
+                    />
+                  </View>
+                )}
+
+              {listingType === "motorcycle" && (
                 <View style={styles.halfCol}>
-                  <Text style={styles.fieldLabel}>Stock Qty *</Text>
+                  <Text style={styles.fieldLabel}>Year Model *</Text>
                   <TextInput
-                    value={stockQuantity}
-                    onChangeText={setStockQuantity}
-                    placeholder="1"
+                    value={yearModel}
+                    onChangeText={setYearModel}
+                    placeholder="2023"
                     placeholderTextColor={COLORS.textMuted}
                     keyboardType="number-pad"
+                    maxLength={4}
                     style={styles.input}
                   />
                 </View>
               )}
             </View>
 
+            {listingType === "motorcycle" && (
+              <>
+                <View style={styles.twoColRow}>
+                  <View style={styles.halfCol}>
+                    <Text style={styles.fieldLabel}>Engine CC *</Text>
+                    <TextInput
+                      value={engineCc}
+                      onChangeText={setEngineCc}
+                      placeholder="125"
+                      placeholderTextColor={COLORS.textMuted}
+                      keyboardType="number-pad"
+                      style={styles.input}
+                    />
+                  </View>
+
+                  <View style={styles.halfCol}>
+                    <Text style={styles.fieldLabel}>Odometer (km)</Text>
+                    <TextInput
+                      value={odometerKm}
+                      onChangeText={setOdometerKm}
+                      placeholder="14500"
+                      placeholderTextColor={COLORS.textMuted}
+                      keyboardType="number-pad"
+                      style={styles.input}
+                    />
+                  </View>
+                </View>
+
+                <Text style={styles.fieldLabel}>Transmission *</Text>
+                <View style={styles.chipRow}>
+                  {TRANSMISSION_OPTIONS.map((opt) => (
+                    <TouchableOpacity
+                      key={opt.key}
+                      style={[
+                        styles.chip,
+                        transmission === opt.key && styles.chipActive,
+                      ]}
+                      onPress={() => setTransmission(opt.key)}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          transmission === opt.key && styles.chipTextActive,
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={styles.fieldLabel}>Papers / OR-CR Status *</Text>
+                <View style={styles.chipRow}>
+                  {PAPERS_OPTIONS.map((opt) => (
+                    <TouchableOpacity
+                      key={opt.key}
+                      style={[
+                        styles.chip,
+                        papersStatus === opt.key && styles.chipActive,
+                      ]}
+                      onPress={() => setPapersStatus(opt.key)}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          papersStatus === opt.key && styles.chipTextActive,
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            )}
+
             <Text style={styles.fieldLabel}>Condition *</Text>
             <View style={styles.chipRow}>
               {(
                 [
-                  { key: "used", label: "Pre-loved / Used" },
+                  {
+                    key: "used",
+                    label:
+                      listingType === "motorcycle"
+                        ? "2nd-Hand / Pre-owned"
+                        : "Pre-loved / Used",
+                  },
                   { key: "new", label: "Brand New" },
                 ] as const
               ).map((opt) => (
@@ -579,57 +936,61 @@ export default function SellListingScreen() {
               ))}
             </View>
 
-            <Text style={styles.fieldLabel}>Part Type *</Text>
-            <View style={styles.chipRow}>
-              {(
-                [
-                  { key: "original", label: "Original / Stock" },
-                  { key: "replacement", label: "Replacement" },
-                  { key: "aftermarket", label: "Aftermarket" },
-                ] as const
-              ).map((opt) => (
-                <TouchableOpacity
-                  key={opt.key}
-                  style={[
-                    styles.chip,
-                    partType === opt.key && styles.chipActive,
-                  ]}
-                  onPress={() => setPartType(opt.key)}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      partType === opt.key && styles.chipTextActive,
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {listingType === "part" && (
+              <>
+                <Text style={styles.fieldLabel}>Part Type *</Text>
+                <View style={styles.chipRow}>
+                  {(
+                    [
+                      { key: "original", label: "Original / Stock" },
+                      { key: "replacement", label: "Replacement" },
+                      { key: "aftermarket", label: "Aftermarket" },
+                    ] as const
+                  ).map((opt) => (
+                    <TouchableOpacity
+                      key={opt.key}
+                      style={[
+                        styles.chip,
+                        partType === opt.key && styles.chipActive,
+                      ]}
+                      onPress={() => setPartType(opt.key)}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          partType === opt.key && styles.chipTextActive,
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
 
-            <Text style={styles.fieldLabel}>Category *</Text>
-            <View style={styles.chipRow}>
-              {categories.map((cat) => (
-                <TouchableOpacity
-                  key={cat.id}
-                  style={[
-                    styles.chip,
-                    categoryId === cat.id && styles.chipActive,
-                  ]}
-                  onPress={() => setCategoryId(cat.id)}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      categoryId === cat.id && styles.chipTextActive,
-                    ]}
-                  >
-                    {cat.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+                <Text style={styles.fieldLabel}>Category *</Text>
+                <View style={styles.chipRow}>
+                  {categories.map((cat) => (
+                    <TouchableOpacity
+                      key={cat.id}
+                      style={[
+                        styles.chip,
+                        categoryId === cat.id && styles.chipActive,
+                      ]}
+                      onPress={() => setCategoryId(cat.id)}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          categoryId === cat.id && styles.chipTextActive,
+                        ]}
+                      >
+                        {cat.name}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            )}
 
             <Text style={styles.fieldLabel}>Brand *</Text>
             <View style={styles.chipRow}>
@@ -655,12 +1016,16 @@ export default function SellListingScreen() {
             </View>
           </View>
 
-          {/* Fitment, Location & Swap Options Card */}
+          {/* Meetup, Location & Swap Options Card */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Meetup, Fitment & Pricing</Text>
+            <Text style={styles.cardTitle}>
+              {listingType === "motorcycle"
+                ? "Meetup, History & Pricing"
+                : "Meetup, Fitment & Pricing"}
+            </Text>
 
             <Text style={[styles.fieldLabel, styles.fieldLabelFirst]}>
-              Meetup Location
+              Meetup / Viewing Location
             </Text>
             <TextInput
               value={location}
@@ -670,44 +1035,59 @@ export default function SellListingScreen() {
               style={styles.input}
             />
 
-            <Text style={styles.fieldLabel}>Compatible Models</Text>
-            <TextInput
-              value={oemCompatibility}
-              onChangeText={setOemCompatibility}
-              placeholder="e.g., Honda Click 125i v2/v3, Beat FI"
-              placeholderTextColor={COLORS.textMuted}
-              style={styles.input}
-            />
+            {listingType === "part" && (
+              <>
+                <Text style={styles.fieldLabel}>Compatible Models</Text>
+                <TextInput
+                  value={oemCompatibility}
+                  onChangeText={setOemCompatibility}
+                  placeholder="e.g., Honda Click 125i v2/v3, Beat FI"
+                  placeholderTextColor={COLORS.textMuted}
+                  style={styles.input}
+                />
+              </>
+            )}
 
             <Text style={styles.fieldLabel}>Description</Text>
             <TextInput
               value={description}
               onChangeText={setDescription}
-              placeholder="Honest condition notes, usage months, reason for selling..."
+              placeholder={
+                listingType === "motorcycle"
+                  ? "All stock or upgraded parts, tire condition, maintenance history, RFS..."
+                  : "Honest condition notes, usage months, reason for selling..."
+              }
               placeholderTextColor={COLORS.textMuted}
               multiline
               style={[styles.input, styles.textArea]}
             />
 
-            <View style={[styles.switchRow, styles.switchRowFirst]}>
-              <View style={styles.switchTextWrap}>
-                <Text style={styles.switchTitle}>Universal Fit</Text>
-                <Text style={styles.switchSub}>
-                  Fits most motorcycles (e.g., helmet, phone mount, oil)
-                </Text>
+            {listingType === "part" && (
+              <View style={[styles.switchRow, styles.switchRowFirst]}>
+                <View style={styles.switchTextWrap}>
+                  <Text style={styles.switchTitle}>Universal Fit</Text>
+                  <Text style={styles.switchSub}>
+                    Fits most motorcycles (e.g., helmet, phone mount, oil)
+                  </Text>
+                </View>
+                <Switch
+                  value={isUniversal}
+                  onValueChange={setIsUniversal}
+                  trackColor={{
+                    false: COLORS.borderLight,
+                    true: COLORS.accentPurple,
+                  }}
+                  thumbColor={COLORS.cardWhite}
+                />
               </View>
-              <Switch
-                value={isUniversal}
-                onValueChange={setIsUniversal}
-                trackColor={{
-                  false: COLORS.borderLight,
-                  true: COLORS.accentPurple,
-                }}
-                thumbColor={COLORS.cardWhite}
-              />
-            </View>
+            )}
 
-            <View style={styles.switchRow}>
+            <View
+              style={[
+                styles.switchRow,
+                listingType === "motorcycle" && styles.switchRowFirst,
+              ]}
+            >
               <View style={styles.switchTextWrap}>
                 <Text style={styles.switchTitle}>Negotiable Price</Text>
                 <Text style={styles.switchSub}>
@@ -729,7 +1109,7 @@ export default function SellListingScreen() {
               <View style={styles.switchTextWrap}>
                 <Text style={styles.switchTitle}>Open for Swap</Text>
                 <Text style={styles.switchSub}>
-                  Let other CDO riders offer part/gear trades
+                  Let other CDO riders offer trades or add-cash deals
                 </Text>
               </View>
               <Switch
@@ -749,7 +1129,11 @@ export default function SellListingScreen() {
                 <TextInput
                   value={swapPreferences}
                   onChangeText={setSwapPreferences}
-                  placeholder="e.g., Swap to half-face helmet or add cash to top box"
+                  placeholder={
+                    listingType === "motorcycle"
+                      ? "e.g., Swap to NMAX v2 add cash on my side"
+                      : "e.g., Swap to half-face helmet or add cash to top box"
+                  }
                   placeholderTextColor={COLORS.textMuted}
                   style={styles.input}
                 />
@@ -777,7 +1161,11 @@ export default function SellListingScreen() {
                 color={COLORS.primary}
               />
               <Text style={styles.submitBtnText}>
-                {isEditing ? "Save Changes" : "Publish Listing"}
+                {isEditing
+                  ? "Save Changes"
+                  : listingType === "motorcycle"
+                    ? "Publish Motorcycle"
+                    : "Publish Listing"}
               </Text>
             </>
           )}

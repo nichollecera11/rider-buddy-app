@@ -2,6 +2,7 @@ import {
   ApplyPartnerShopPayload,
   CreatePartOrderPayload,
   ListingSourceFilter,
+  ListingTypeFilter,
   MarketplaceBrand,
   MarketplaceCategory,
   MarketplacePart,
@@ -13,6 +14,7 @@ import api from "./client";
 import { resolveMediaUrl } from "./profile";
 
 export interface PartsQueryParams {
+  listing_type?: ListingTypeFilter;
   search?: string;
   category_id?: number | null;
   brand_id?: number | null;
@@ -57,6 +59,9 @@ export async function fetchParts(
   if (params.motorcycle_id) cleanParams.motorcycle_id = params.motorcycle_id;
   if (params.listing_source && params.listing_source !== "all") {
     cleanParams.listing_source = params.listing_source;
+  }
+  if (params.listing_type && params.listing_type !== "all") {
+    cleanParams.listing_type = params.listing_type;
   }
   if (params.is_open_for_swap) cleanParams.is_open_for_swap = 1;
   if (params.only_fits) cleanParams.only_fits = 1;

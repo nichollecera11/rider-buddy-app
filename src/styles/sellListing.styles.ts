@@ -284,4 +284,122 @@ export const sellListingStyles = StyleSheet.create({
     fontSize: 15,
     color: COLORS.primary,
   },
+  // Listing Type Selector (Parts & Gear vs Motorcycle)
+  typeSegmentRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: SPACING.md,
+  },
+  typeSegmentCard: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    height: 46,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderLight,
+  },
+  typeSegmentCardActive: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.darkBg,
+  },
+  typeSegmentText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.textDark,
+  },
+  typeSegmentTextActive: {
+    color: COLORS.primary,
+  },
+
+  // Garage Quick-Fill Strip
+  garageFillCard: {
+    backgroundColor: COLORS.softPurple,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 12,
+    marginBottom: 12,
+  },
+  garageFillTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.accentPurple,
+    marginBottom: 2,
+  },
+  garageFillSub: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginBottom: 8,
+  },
+  // Listing Type Switcher (Parts & Gear vs 2nd-Hand Motorcycle)
+  typeSwitchRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: SPACING.md,
+  },
+  typeSwitchCard: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderLight,
+  },
+  typeSwitchCardActive: {
+    backgroundColor: COLORS.darkBg,
+    borderColor: COLORS.darkBg,
+  },
+  typeSwitchText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.textDark,
+  },
+  typeSwitchTextActive: {
+    color: COLORS.primary,
+  },
+
+  // Fill from My Garage Quick-Picker
+  garageBox: {
+    backgroundColor: COLORS.softPurple,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 12,
+    marginBottom: 12,
+  },
+  garageHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 4,
+  },
+  garageTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.accentPurple,
+  },
+  garageHint: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: COLORS.textDark,
+    marginBottom: 8,
+    lineHeight: 16,
+  },
+  garageChipActive: {
+    backgroundColor: COLORS.accentPurple,
+    borderColor: COLORS.accentPurple,
+  },
+  garageChipTextActive: {
+    color: COLORS.textLight,
+  },
 });

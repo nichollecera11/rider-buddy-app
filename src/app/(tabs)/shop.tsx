@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -41,6 +40,7 @@ import { useAuth } from "../../context/AuthContext";
 import { shopStyles as styles } from "../../styles/shop.styles";
 import type {
   ListingSourceFilter,
+  ListingTypeFilter,
   MarketplaceCategory,
   MarketplacePart,
   PartnerSeller,
@@ -92,6 +92,7 @@ export default function ShopScreen() {
   const [listingSource, setListingSource] =
     useState<ListingSourceFilter>("all");
   const [onlySwappable, setOnlySwappable] = useState(false);
+  const [listingType, setListingType] = useState<ListingTypeFilter>("all");
   const [searchText, setSearchText] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
@@ -183,6 +184,7 @@ export default function ShopScreen() {
         }
 
         const data = await fetchParts({
+          listing_type: listingType,
           search: debouncedSearch || undefined,
           category_id: selectedCategoryId,
           seller_id: selectedSellerId,
@@ -205,10 +207,13 @@ export default function ShopScreen() {
       }
     },
     [
+      listingType,
       debouncedSearch,
       selectedCategoryId,
       selectedSellerId,
       activeBike,
+      listingSource,
+      onlySwappable,
       onlyFitsBike,
     ],
   );
@@ -218,7 +223,7 @@ export default function ShopScreen() {
   }, [loadParts]);
 
   const handleRefresh = useCallback(async () => {
-    await Promise.all([loadReferenceData(), loadParts(true)]);
+    await Promise.all([loadReferenceData(), loadParts(true), refreshMe()]);
   }, [loadReferenceData, loadParts, refreshMe]);
 
   const handlePressSell = () => {
@@ -272,6 +277,7 @@ export default function ShopScreen() {
   };
 
   const resetAllFilters = () => {
+    setListingType("all");
     setSearchText("");
     setDebouncedSearch("");
     setSelectedCategoryId(null);
@@ -339,6 +345,7 @@ export default function ShopScreen() {
   };
 
   const hasActiveFilters =
+    listingType !== "all" ||
     listingSource !== "all" ||
     Boolean(debouncedSearch) ||
     selectedCategoryId !== null ||
@@ -352,15 +359,18 @@ export default function ShopScreen() {
       ? selectedCategory.name
       : onlyFitsBike
         ? "Matched to your bike"
-        : listingSource === "official"
-          ? "Official Partner Shops"
-          : listingSource === "rider"
-            ? "Rider Buy & Sell"
-            : "Today's picks";
+        : listingType === "motorcycle"
+          ? "Motorcycles for Sale"
+          : listingSource === "official"
+            ? "Official Partner Shops"
+            : listingSource === "rider"
+              ? "Rider Buy & Sell"
+              : "Today's picks";
 
   const renderPartTile = ({ item }: { item: MarketplacePart }) => {
     const thumbUrl = item.main_image || item.images?.[0]?.url || null;
     const isRiderListing = item.listing_source === "rider";
+    const isMotorcycle = item.listing_type === "motorcycle";
 
     return (
       <Pressable
@@ -378,69 +388,6 @@ export default function ShopScreen() {
           })
         }
       >
-        <View style={styles.tileImageWrap}>
-          {thumbUrl ? (
-            <Image
-              source={{ uri: thumbUrl }}
-              style={styles.tileImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={styles.tileImagePlaceholder}>
-              <Ionicons
-                name="cube-outline"
-                size={32}
-                color={COLORS.accentPurple}
-              />
-            </View>
-          )}
-
-          {item.fits_garage_bike === true && item.in_stock && (
-            <View style={styles.fitsOverlayBadge}>
-              <Ionicons
-                name="checkmark-circle"
-                size={11}
-                color={COLORS.primary}
-              />
-              <Text style={styles.fitsOverlayText}>Fits bike</Text>
-            </View>
-          )}
-          {item.is_open_for_swap && item.in_stock && (
-            <View style={styles.swapOverlayBadge}>
-              <Text style={styles.swapOverlayText}>Swap OK</Text>
-            </View>
-          )}
-
-          {item.in_stock &&
-            (isRiderListing ? (
-              <View style={styles.sourceOverlayRider}>
-                <Ionicons
-                  name="person-outline"
-                  size={10}
-                  color={COLORS.textLight}
-                />
-                <Text style={styles.sourceOverlayRiderText}>Rider</Text>
-              </View>
-            ) : (
-              <View style={styles.sourceOverlayOfficial}>
-                <Ionicons
-                  name="shield-checkmark"
-                  size={10}
-                  color={COLORS.primary}
-                />
-                <Text style={styles.sourceOverlayOfficialText}>Official</Text>
-              </View>
-            ))}
-
-          {!item.in_stock && (
-            <View style={styles.outOfStockOverlay}>
-              <View style={styles.outOfStockPill}>
-                <Text style={styles.outOfStockText}>Sold out</Text>
-              </View>
-            </View>
-          )}
-        </View>
-
         <View style={styles.tileCaption}>
           <View style={styles.tilePriceRow}>
             <Text style={styles.tilePrice} numberOfLines={1}>
@@ -452,16 +399,61 @@ export default function ShopScreen() {
               </View>
             )}
           </View>
-          <Text style={styles.tileTitle} numberOfLines={1}>
+
+          <Text style={styles.tileTitle} numberOfLines={2}>
             {item.part_name}
           </Text>
-          {item.seller_info?.shop_name ? (
+
+          <View style={styles.tileShopMetaRow}>
             <Text style={styles.tileShopMeta} numberOfLines={1}>
-              {isRiderListing
-                ? `${item.condition} • ${item.location || "Cagayan de Oro"}`
-                : item.seller_info?.shop_name || "CDO Partner Shop"}
+              {isMotorcycle
+                ? [
+                    item.motorcycle_specs?.engine_cc
+                      ? `${item.motorcycle_specs.engine_cc}cc`
+                      : null,
+                    item.motorcycle_specs?.odometer_km != null
+                      ? `${item.motorcycle_specs.odometer_km.toLocaleString("en-PH")} km`
+                      : null,
+                    item.location || "CDO",
+                  ]
+                    .filter(Boolean)
+                    .join(" \u2022 ")
+                : isRiderListing
+                  ? `${item.condition} \u2022 ${item.location || "CDO"}`
+                  : item.seller_info?.shop_name || "CDO Partner Shop"}
             </Text>
-          ) : null}
+            {!isRiderListing && item.seller_info?.is_verified && (
+              <Ionicons
+                name="checkmark-circle"
+                size={12}
+                color={COLORS.success}
+              />
+            )}
+          </View>
+        </View>
+
+        <View style={styles.tileShopMetaRow}>
+          <Text style={styles.tileShopMeta} numberOfLines={1}>
+            {isMotorcycle
+              ? [
+                  item.motorcycle_specs?.odometer_km != null
+                    ? `${item.motorcycle_specs.odometer_km.toLocaleString("en-PH")} km`
+                    : null,
+                  item.location || "CDO",
+                ]
+                  .filter(Boolean)
+                  .join(" \u2022 ")
+              : isRiderListing
+                ? `${item.condition} \u2022 ${item.location || "CDO"}`
+                : item.seller_info?.shop_name || "CDO Partner Shop"}
+          </Text>
+          {!isRiderListing && item.seller_info?.is_verified && (
+            <Ionicons
+              name="checkmark-circle"
+              size={12}
+              color={COLORS.success}
+            />
+          )}
         </View>
       </Pressable>
     );
@@ -473,24 +465,21 @@ export default function ShopScreen() {
         <View style={styles.sourceSegmentWrap}>
           {(
             [
-              { key: "all", label: "All" },
-              { key: "official", label: "Official Shops" },
-              { key: "rider", label: "Rider Buy & Sell" },
-            ] as { key: ListingSourceFilter; label: string }[]
-          ).map((seg) => {
-            const active = listingSource === seg.key;
+              { key: "all", label: "All Items" },
+              { key: "motorcycle", label: "Motorcycles" },
+              { key: "part", label: "Parts & Gear" },
+            ] as const
+          ).map((tab) => {
+            const active = listingType === tab.key;
             return (
               <TouchableOpacity
-                key={seg.key}
+                key={tab.key}
                 activeOpacity={0.85}
                 style={[
                   styles.sourceSegmentBtn,
                   active && styles.sourceSegmentBtnActive,
                 ]}
-                onPress={() => {
-                  setListingSource(seg.key);
-                  if (seg.key === "rider") setSelectedSellerId(null);
-                }}
+                onPress={() => setListingType(tab.key)}
               >
                 <Text
                   style={[
@@ -499,7 +488,7 @@ export default function ShopScreen() {
                   ]}
                   numberOfLines={1}
                 >
-                  {seg.label}
+                  {tab.label}
                 </Text>
               </TouchableOpacity>
             );
@@ -643,7 +632,7 @@ export default function ShopScreen() {
         )}
 
         {/* Quick Horizontal Category Strip for 1-Tap Window Shopping */}
-        {categories.length > 0 && (
+        {listingType !== "motorcycle" && categories.length > 0 && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -729,6 +718,9 @@ export default function ShopScreen() {
       </View>
     ),
     [
+      listingType,
+      listingSource,
+      onlySwappable,
       selectedCategoryId,
       selectedSellerId,
       onlyFitsBike,

@@ -2,6 +2,34 @@ import type { SellerType } from "./auth";
 
 export type ListingSourceFilter = "all" | "official" | "rider";
 
+export type ListingType = "part" | "motorcycle";
+export type ListingTypeFilter = "all" | "part" | "motorcycle";
+export type MotorcycleTransmission = "automatic" | "manual" | "semi_automatic";
+export type PapersStatus =
+  | "complete_or_cr"
+  | "open_deed"
+  | "registered"
+  | "for_renewal"
+  | "no_papers";
+
+export interface VerifiedGarageBikeSummary {
+  id: number;
+  has_verified_lto: boolean;
+  lto_expiry: string | null;
+  service_logs_count: number;
+  personal_logs_count: number;
+}
+
+export interface MotorcycleSpecs {
+  year_model: number | null;
+  odometer_km: number | null;
+  engine_cc: number | null;
+  transmission: MotorcycleTransmission | null;
+  papers_status: PapersStatus | null;
+  user_motorcycle_id: number | null;
+  verified_garage_bike: VerifiedGarageBikeSummary | null;
+}
+
 export interface PartPrice {
   raw: number;
   formatted: string;
@@ -40,7 +68,9 @@ export interface PartSellerInfo {
 export interface MarketplacePart {
   id: number;
   seller_id: number;
-  category_id: number;
+  category_id: number | null;
+  listing_type?: ListingType;
+  motorcycle_specs?: MotorcycleSpecs | null;
   brand_id: number;
   part_name: string;
   part_number: string | null;

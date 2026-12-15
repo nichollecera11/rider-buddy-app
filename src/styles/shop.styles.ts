@@ -69,6 +69,22 @@ export const shopStyles = StyleSheet.create({
     borderColor: COLORS.darkBg,
   },
 
+  // Header Sell CTA Pill
+  sellHeaderBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.primary,
+  },
+  sellHeaderBtnText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+    color: COLORS.darkBg,
+  },
+
   // Compact Search Pill
   searchWrap: {
     paddingHorizontal: SPACING.md,
@@ -95,6 +111,40 @@ export const shopStyles = StyleSheet.create({
   // Feed Container
   listContent: {
     paddingBottom: 116,
+  },
+
+  // Segmented Listing Type Tabs (All Items | Motorcycles | Parts & Gear)
+  sourceSegmentWrap: {
+    flexDirection: "row",
+    marginHorizontal: SPACING.md,
+    marginTop: 12,
+    marginBottom: 4,
+    backgroundColor: COLORS.cardWhite,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 3,
+    gap: 3,
+  },
+  sourceSegmentBtn: {
+    flex: 1,
+    height: 34,
+    borderRadius: RADIUS.full,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 8,
+  },
+  sourceSegmentBtnActive: {
+    backgroundColor: COLORS.darkBg,
+  },
+  sourceSegmentText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  sourceSegmentTextActive: {
+    color: COLORS.primary,
+    fontFamily: FONTS.extraBold,
   },
 
   // Signature FB Marketplace Quick Pills Row
@@ -265,7 +315,7 @@ export const shopStyles = StyleSheet.create({
     color: COLORS.accentPurple,
   },
 
-  // 2-Column FB Marketplace Grid
+  // 2-Column FB Marketplace Grid (Original Clean Tile Design)
   gridRow: {
     justifyContent: "space-between",
     paddingHorizontal: 10,
@@ -314,12 +364,40 @@ export const shopStyles = StyleSheet.create({
     fontSize: 10,
     color: COLORS.primary,
   },
-  outOfStockOverlay: {
+  motoOverlayBadge: {
     position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    bottom: 7,
+    left: 7,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "rgba(24, 22, 27, 0.82)",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  motoOverlayText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.primary,
+  },
+  swapOverlayBadge: {
+    position: "absolute",
+    top: 7,
+    right: 7,
+    backgroundColor: "#FFF3B0",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  swapOverlayText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 9,
+    color: COLORS.darkBg,
+    textTransform: "uppercase",
+  },
+  outOfStockOverlay: {
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(24, 22, 27, 0.52)",
     alignItems: "center",
     justifyContent: "center",
@@ -343,7 +421,7 @@ export const shopStyles = StyleSheet.create({
   },
   tilePriceRow: {
     flexDirection: "row",
-    alignItems: "baseline",
+    alignItems: "center",
     gap: 5,
   },
   tilePrice: {
@@ -352,17 +430,34 @@ export const shopStyles = StyleSheet.create({
     color: COLORS.textDark,
     letterSpacing: -0.3,
   },
+  negoTag: {
+    backgroundColor: COLORS.softPurple,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: RADIUS.sm,
+  },
+  negoTagText: {
+    fontFamily: FONTS.bold,
+    fontSize: 9,
+    color: COLORS.accentPurple,
+  },
   tileTitle: {
     fontFamily: FONTS.medium,
     fontSize: 13,
     color: COLORS.textDark,
     marginTop: 1,
   },
+  tileShopMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+  },
   tileShopMeta: {
+    flexShrink: 1,
     fontFamily: FONTS.medium,
     fontSize: 11,
     color: COLORS.textMuted,
-    marginTop: 2,
   },
 
   // Loading & Empty States
@@ -565,6 +660,34 @@ export const shopStyles = StyleSheet.create({
     color: COLORS.primary,
   },
 
+  // Partner Status Card inside CDO Shops Sheet
+  partnerStatusCard: {
+    marginTop: 10,
+    backgroundColor: COLORS.softPurple,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  partnerStatusBody: {
+    flex: 1,
+  },
+  partnerStatusTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.textDark,
+  },
+  partnerStatusSub: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 2,
+    lineHeight: 16,
+  },
+
   // Partner Shop Form Fields
   fieldLabel: {
     fontFamily: FONTS.bold,
@@ -629,148 +752,5 @@ export const shopStyles = StyleSheet.create({
     fontFamily: FONTS.extraBold,
     fontSize: 15,
     color: COLORS.primary,
-  },
-  // Header Sell CTA Pill
-  sellHeaderBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    height: 36,
-    paddingHorizontal: 10,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primary,
-  },
-  sellHeaderBtnText: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 12,
-    color: COLORS.darkBg,
-  },
-
-  // Hybrid Segmented Source Tabs (All | Official Shops | Rider Buy & Sell)
-  sourceSegmentWrap: {
-    flexDirection: "row",
-    marginHorizontal: SPACING.md,
-    marginTop: 12,
-    marginBottom: 4,
-    backgroundColor: COLORS.cardWhite,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    padding: 3,
-    gap: 3,
-  },
-  sourceSegmentBtn: {
-    flex: 1,
-    height: 34,
-    borderRadius: RADIUS.full,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 8,
-  },
-  sourceSegmentBtnActive: {
-    backgroundColor: COLORS.darkBg,
-  },
-  sourceSegmentText: {
-    fontFamily: FONTS.bold,
-    fontSize: 12,
-    color: COLORS.textMuted,
-  },
-  sourceSegmentTextActive: {
-    color: COLORS.primary,
-    fontFamily: FONTS.extraBold,
-  },
-
-  // Hybrid Tile Badges (Official vs Rider + Swap OK + Negotiable)
-  sourceOverlayOfficial: {
-    position: "absolute",
-    bottom: 7,
-    left: 7,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    backgroundColor: "rgba(24, 22, 27, 0.84)",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: RADIUS.full,
-  },
-  sourceOverlayOfficialText: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 9,
-    color: COLORS.primary,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
-  sourceOverlayRider: {
-    position: "absolute",
-    bottom: 7,
-    left: 7,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    backgroundColor: "rgba(108, 63, 197, 0.90)",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: RADIUS.full,
-  },
-  sourceOverlayRiderText: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 9,
-    color: COLORS.textLight,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
-  swapOverlayBadge: {
-    position: "absolute",
-    top: 7,
-    right: 7,
-    backgroundColor: "#FFF3B0",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: RADIUS.full,
-  },
-  swapOverlayText: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 9,
-    color: COLORS.darkBg,
-    textTransform: "uppercase",
-  },
-  negoTag: {
-    backgroundColor: COLORS.softPurple,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: RADIUS.sm,
-  },
-  negoTagText: {
-    fontFamily: FONTS.bold,
-    fontSize: 9,
-    color: COLORS.accentPurple,
-  },
-
-  // Partner Status Card inside CDO Shops Sheet
-  partnerStatusCard: {
-    marginTop: 10,
-    backgroundColor: COLORS.softPurple,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    padding: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  partnerStatusBody: {
-    flex: 1,
-  },
-  partnerStatusTitle: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 13,
-    color: COLORS.textDark,
-  },
-  partnerStatusSub: {
-    fontFamily: FONTS.medium,
-    fontSize: 11,
-    color: COLORS.textMuted,
-    marginTop: 2,
-    lineHeight: 16,
   },
 });
