@@ -161,12 +161,19 @@ export const motorcycleDetailsStyles = StyleSheet.create({
   },
 
   // Service History Header
+  // Service History Header
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
     marginTop: SPACING.lg,
     marginBottom: 12,
+  },
+
+  sectionTitleGroup: {
+    flex: 1,
+    minWidth: 0,
   },
 
   sectionTitle: {
@@ -347,5 +354,220 @@ export const motorcycleDetailsStyles = StyleSheet.create({
     fontFamily: FONTS.extraBold,
     fontSize: 13,
     color: COLORS.textDark,
+  },
+  // Vehicle Management Actions
+  actionsSection: {
+    marginTop: SPACING.lg,
+  },
+
+  actionsCard: {
+    backgroundColor: COLORS.cardWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: RADIUS.xl,
+    overflow: "hidden",
+    marginTop: 10,
+  },
+
+  actionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: SPACING.md,
+    gap: 12,
+  },
+
+  actionRowPressed: {
+    backgroundColor: "#F8F6F1",
+  },
+
+  actionRowDisabled: {
+    opacity: 0.55,
+  },
+
+  actionDivider: {
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+    marginHorizontal: SPACING.md,
+  },
+
+  actionIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  primaryActionIconBox: {
+    backgroundColor: "#FFF3B0",
+  },
+
+  archiveActionIconBox: {
+    backgroundColor: "rgba(220, 38, 38, 0.10)",
+  },
+
+  actionTextGroup: {
+    flex: 1,
+  },
+
+  actionTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+    color: COLORS.textDark,
+  },
+
+  archiveActionTitle: {
+    color: COLORS.danger,
+  },
+
+  actionSubtitle: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 2,
+    lineHeight: 17,
+  },
+  bikeOfficialSub: {
+    fontFamily: FONTS.semiBold,
+    fontSize: 13,
+    color: COLORS.primary,
+    marginTop: 2,
+  },
+
+  editActionIconBox: {
+    backgroundColor: COLORS.softPurple,
+  },
+
+  restoreActionIconBox: {
+    backgroundColor: "rgba(32, 165, 115, 0.14)",
+  },
+
+  // Edit Motorcycle Modal
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(22, 12, 32, 0.55)",
+    justifyContent: "flex-end",
+  },
+
+  modalSheet: {
+    backgroundColor: COLORS.cardWhite,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xl,
+  },
+
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.borderLight,
+    alignSelf: "center",
+    marginBottom: SPACING.md,
+  },
+
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+
+  modalTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 18,
+    color: COLORS.textDark,
+  },
+
+  modalCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.bgLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  modalHintBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: COLORS.softPurple,
+    borderRadius: RADIUS.md,
+    padding: 12,
+    marginTop: 6,
+    marginBottom: SPACING.md,
+  },
+
+  modalHintText: {
+    flex: 1,
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.accentPurple,
+    lineHeight: 17,
+  },
+
+  fieldLabel: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textDark,
+    marginBottom: 6,
+    marginTop: 10,
+  },
+
+  fieldInput: {
+    backgroundColor: COLORS.bgLight,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontFamily: FONTS.semiBold,
+    fontSize: 14,
+    color: COLORS.textDark,
+  },
+
+  modalFooterRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: SPACING.lg,
+  },
+
+  modalCancelBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  modalCancelText: {
+    fontFamily: FONTS.bold,
+    fontSize: 14,
+    color: COLORS.textMuted,
+  },
+
+  modalSaveBtn: {
+    flex: 1.4,
+    height: 48,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.primary,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+
+  modalSaveBtnDisabled: {
+    opacity: 0.6,
+  },
+
+  modalSaveText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+    color: COLORS.darkBg,
   },
 });

@@ -247,6 +247,7 @@ export const ltoStyles = StyleSheet.create({
     borderColor: COLORS.borderLight,
     alignItems: "center",
     justifyContent: "center",
+    margin: 10,
   },
   formScroll: {
     paddingHorizontal: SPACING.md,
@@ -352,12 +353,12 @@ export const ltoStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 14,
   },
   viewerTitle: {
     fontFamily: FONTS.extraBold,
     fontSize: 16,
     color: COLORS.textLight,
+    padding: 20,
   },
   viewerImageWrap: {
     width: "100%",

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Keyboard, Platform, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "../constants/theme";
+import { useChat } from "../context/ChatContext";
 import { styles } from "../styles/floatingTabBar.styles";
 
 type FloatingTabBarProps = Parameters<
@@ -36,11 +37,11 @@ const TAB_CONFIG: Record<string, TabConfig> = {
     activeIcon: "flash",
     inactiveIcon: "flash-outline",
   },
-  requests: {
-    label: "Requests",
-    href: "/(tabs)/requests",
-    activeIcon: "receipt",
-    inactiveIcon: "receipt-outline",
+  messages: {
+    label: "Chats",
+    href: "/(tabs)/messages",
+    activeIcon: "chatbubble-ellipses",
+    inactiveIcon: "chatbubble-ellipses-outline",
   },
   profile: {
     label: "Account",
@@ -56,6 +57,7 @@ export const FloatingTabBar: React.FC<FloatingTabBarProps> = ({
 }) => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { unreadTotal } = useChat();
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   useEffect(() => {
@@ -99,11 +101,12 @@ export const FloatingTabBar: React.FC<FloatingTabBarProps> = ({
           const routeIndex = state.routes.findIndex((r) => r.key === route.key);
           const isFocused = state.index === routeIndex;
           const isSos = route.name === "consults";
+          const isMessages = route.name === "messages";
           const config = TAB_CONFIG[route.name];
 
           const onPress = () => {
             if (!isFocused) {
-              router.navigate(config.href as any);
+              router.navigate(config.href as never);
             }
           };
 
@@ -129,11 +132,22 @@ export const FloatingTabBar: React.FC<FloatingTabBarProps> = ({
                   (isSos ? styles.tabItemSosActive : styles.tabItemActive),
               ]}
             >
-              <Ionicons
-                name={isFocused ? config.activeIcon : config.inactiveIcon}
-                size={20}
-                color={iconColor}
-              />
+              <View style={styles.iconWrap}>
+                <Ionicons
+                  name={isFocused ? config.activeIcon : config.inactiveIcon}
+                  size={20}
+                  color={iconColor}
+                />
+                {isMessages && unreadTotal > 0 ? (
+                  <View
+                    style={[styles.badge, isFocused && styles.badgeOnActive]}
+                  >
+                    <Text style={styles.badgeText}>
+                      {unreadTotal > 99 ? "99+" : unreadTotal}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
               {isFocused && (
                 <Text
                   numberOfLines={1}

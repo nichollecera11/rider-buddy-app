@@ -4,9 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -15,8 +19,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ltoApi } from "../../api/lto";
 import { fetchMotorcycleMaintenanceLogs } from "../../api/maintenance";
 import {
+  archiveMotorcycle,
   fetchArchivedMotorcycleById,
   fetchMotorcycleById,
+  restoreArchivedMotorcycle,
+  setPrimaryMotorcycle,
+  updateMotorcycleDetails,
 } from "../../api/motorcycles";
 import { personalMaintenanceApi } from "../../api/personalMaintenance";
 import LtoVaultCard from "../../components/LtoVaultCard";
@@ -55,6 +63,18 @@ export default function MotorcycleDetailsScreen() {
   const [diyModalVisible, setDiyModalVisible] = useState(false);
   const [editingEntry, setEditingEntry] =
     useState<PersonalMaintenanceEntry | null>(null);
+
+  const [settingPrimary, setSettingPrimary] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+
+  const [restoring, setRestoring] = useState(false);
+
+  // Edit Motorcycle Preferences Modal (Nickname, Odometer, Color)
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [nicknameInput, setNicknameInput] = useState("");
+  const [odometerInput, setOdometerInput] = useState("");
+  const [colorInput, setColorInput] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadDetails = useCallback(async () => {
     try {
@@ -166,6 +186,161 @@ export default function MotorcycleDetailsScreen() {
       ],
     );
   };
+  const getApiErrorMessage = (err: unknown, fallback: string): string => {
+    if (typeof err === "object" && err !== null && "response" in err) {
+      const response = (err as { response?: { data?: { message?: string } } })
+        .response;
+      if (response?.data?.message) {
+        return response.data.message;
+      }
+    }
+    return fallback;
+  };
+
+  const handleSetPrimary = async () => {
+    if (!motorcycle || settingPrimary || archiving) return;
+
+    try {
+      setSettingPrimary(true);
+      const updated = await setPrimaryMotorcycle(motorcycle.id);
+      setMotorcycle((prev) =>
+        prev ? { ...prev, ...updated, is_main: true } : prev,
+      );
+      Alert.alert(
+        "Primary Motorcycle Updated",
+        `${motorcycle.brand?.name ?? ""} ${motorcycle.model ?? "This motorcycle"} is now your default bike on Home and SOS dispatch.`.trim(),
+      );
+    } catch (err) {
+      Alert.alert(
+        "Update Failed",
+        getApiErrorMessage(
+          err,
+          "Couldn't set this motorcycle as primary. Please try again.",
+        ),
+      );
+    } finally {
+      setSettingPrimary(false);
+    }
+  };
+
+  const handleArchiveMotorcycle = () => {
+    if (!motorcycle || archiving || settingPrimary) return;
+
+    Alert.alert(
+      "Archive Motorcycle?",
+      "This moves the motorcycle out of your active garage and SOS dispatch. All verified service logs, DIY records, and LTO documents remain safely viewable under Archived.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Archive",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setArchiving(true);
+              await archiveMotorcycle(motorcycle.id);
+              router.back();
+            } catch (err) {
+              Alert.alert(
+                "Unable to Archive",
+                getApiErrorMessage(
+                  err,
+                  "Couldn't archive this motorcycle. Make sure it has no active consultations.",
+                ),
+              );
+            } finally {
+              setArchiving(false);
+            }
+          },
+        },
+      ],
+    );
+  };
+  const handleOpenEditModal = () => {
+    if (!motorcycle) return;
+    setNicknameInput(motorcycle.nickname ?? "");
+    setOdometerInput(
+      motorcycle.current_odometer != null
+        ? String(motorcycle.current_odometer)
+        : "",
+    );
+    setColorInput(motorcycle.color ?? "");
+    setEditModalVisible(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!motorcycle || savingEdit) return;
+
+    const trimmedOdo = odometerInput.trim();
+    let parsedOdometer: number | null = null;
+
+    if (trimmedOdo !== "") {
+      const numericOdo = Number(trimmedOdo.replace(/,/g, ""));
+      if (!Number.isInteger(numericOdo) || numericOdo < 0) {
+        Alert.alert(
+          "Invalid Odometer",
+          "Please enter a valid whole number (0 or greater) for the odometer reading.",
+        );
+        return;
+      }
+      parsedOdometer = numericOdo;
+    }
+
+    try {
+      setSavingEdit(true);
+      const updated = await updateMotorcycleDetails(motorcycle.id, {
+        nickname: nicknameInput.trim() || null,
+        current_odometer: parsedOdometer,
+        color: colorInput.trim() || null,
+      });
+
+      setMotorcycle((prev) => (prev ? { ...prev, ...updated } : updated));
+      setEditModalVisible(false);
+    } catch (err) {
+      Alert.alert(
+        "Update Failed",
+        getApiErrorMessage(
+          err,
+          "Couldn't save your motorcycle updates. Please try again.",
+        ),
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleRestoreMotorcycle = (setAsMain: boolean) => {
+    if (!motorcycle || restoring) return;
+
+    Alert.alert(
+      setAsMain ? "Restore as Primary Motorcycle?" : "Restore Motorcycle?",
+      setAsMain
+        ? "This brings the motorcycle back to your active garage and sets it as your default bike on Home and SOS dispatch."
+        : "This moves the motorcycle back into your active garage so you can log maintenance and book mechanics for it again.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: setAsMain ? "Restore as Primary" : "Restore",
+          onPress: async () => {
+            try {
+              setRestoring(true);
+              await restoreArchivedMotorcycle(motorcycle.id, setAsMain);
+              router.back();
+            } catch (err) {
+              Alert.alert(
+                "Restore Failed",
+                getApiErrorMessage(
+                  err,
+                  "Couldn't restore this motorcycle. Please try again.",
+                ),
+              );
+            } finally {
+              setRestoring(false);
+            }
+          },
+        },
+      ],
+    );
+  };
 
   const timelineItems = useMemo<TimelineItem[]>(() => {
     const mechanicItems: TimelineItem[] =
@@ -262,8 +437,16 @@ export default function MotorcycleDetailsScreen() {
           </View>
 
           <Text style={styles.bikeTitle}>
-            {motorcycle.brand?.name} {motorcycle.model}
+            {motorcycle.nickname?.trim()
+              ? motorcycle.nickname
+              : `${motorcycle.brand?.name ?? ""} ${motorcycle.model ?? ""}`.trim()}
           </Text>
+
+          {motorcycle.nickname?.trim() ? (
+            <Text style={styles.bikeOfficialSub}>
+              {motorcycle.brand?.name} {motorcycle.model}
+            </Text>
+          ) : null}
 
           <View style={styles.plateBadgeRow}>
             <Ionicons name="card-outline" size={15} color={COLORS.primary} />
@@ -284,6 +467,8 @@ export default function MotorcycleDetailsScreen() {
           )}
         </View>
 
+        <View style={styles.specDivider} />
+
         {/* LTO OR/CR COMPLIANCE VAULT */}
         <LtoVaultCard
           motorcycle={motorcycle}
@@ -294,7 +479,7 @@ export default function MotorcycleDetailsScreen() {
 
         {/* SERVICE HISTORY HEADER */}
         <View style={styles.sectionHeader}>
-          <View>
+          <View style={styles.sectionTitleGroup}>
             <Text style={styles.sectionTitle}>Service History</Text>
             <Text style={styles.sectionSubtitle}>
               Verified mechanic & personal DIY logs
@@ -540,6 +725,227 @@ export default function MotorcycleDetailsScreen() {
             );
           })
         )}
+        {/* VEHICLE MANAGEMENT ACTIONS */}
+        <View style={styles.actionsSection}>
+          <Text style={styles.sectionTitle}>Vehicle Actions</Text>
+          <Text style={styles.sectionSubtitle}>
+            {isArchived
+              ? "Bring this motorcycle back to your active garage"
+              : "Update nickname, odometer, primary bike, or archive"}
+          </Text>
+
+          <View style={styles.actionsCard}>
+            {isArchived ? (
+              <>
+                <Pressable
+                  onPress={() => handleRestoreMotorcycle(true)}
+                  disabled={restoring}
+                  style={({ pressed }) => [
+                    styles.actionRow,
+                    pressed && styles.actionRowPressed,
+                    restoring && styles.actionRowDisabled,
+                  ]}
+                >
+                  <View
+                    style={[styles.actionIconBox, styles.primaryActionIconBox]}
+                  >
+                    {restoring ? (
+                      <ActivityIndicator size="small" color={COLORS.darkBg} />
+                    ) : (
+                      <Ionicons name="star" size={19} color={COLORS.darkBg} />
+                    )}
+                  </View>
+
+                  <View style={styles.actionTextGroup}>
+                    <Text style={styles.actionTitle}>
+                      Restore & Set as Primary
+                    </Text>
+                    <Text style={styles.actionSubtitle}>
+                      Reactivate this bike and make it your default on Home &
+                      SOS
+                    </Text>
+                  </View>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={COLORS.textMuted}
+                  />
+                </Pressable>
+
+                <View style={styles.actionDivider} />
+
+                <Pressable
+                  onPress={() => handleRestoreMotorcycle(false)}
+                  disabled={restoring}
+                  style={({ pressed }) => [
+                    styles.actionRow,
+                    pressed && styles.actionRowPressed,
+                    restoring && styles.actionRowDisabled,
+                  ]}
+                >
+                  <View
+                    style={[styles.actionIconBox, styles.restoreActionIconBox]}
+                  >
+                    <Ionicons
+                      name="refresh-outline"
+                      size={19}
+                      color={COLORS.success}
+                    />
+                  </View>
+
+                  <View style={styles.actionTextGroup}>
+                    <Text style={styles.actionTitle}>
+                      Restore to Active Garage
+                    </Text>
+                    <Text style={styles.actionSubtitle}>
+                      Move back to active motorcycles without changing primary
+                    </Text>
+                  </View>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={COLORS.textMuted}
+                  />
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <Pressable
+                  onPress={handleOpenEditModal}
+                  disabled={settingPrimary || archiving}
+                  style={({ pressed }) => [
+                    styles.actionRow,
+                    pressed && styles.actionRowPressed,
+                    (settingPrimary || archiving) && styles.actionRowDisabled,
+                  ]}
+                >
+                  <View
+                    style={[styles.actionIconBox, styles.editActionIconBox]}
+                  >
+                    <Ionicons
+                      name="create-outline"
+                      size={19}
+                      color={COLORS.accentPurple}
+                    />
+                  </View>
+
+                  <View style={styles.actionTextGroup}>
+                    <Text style={styles.actionTitle}>
+                      Edit Nickname & Odometer
+                    </Text>
+                    <Text style={styles.actionSubtitle}>
+                      Update preferred name, current km reading, or bike color
+                    </Text>
+                  </View>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={COLORS.textMuted}
+                  />
+                </Pressable>
+
+                <View style={styles.actionDivider} />
+
+                {!motorcycle.is_main && (
+                  <>
+                    <Pressable
+                      onPress={handleSetPrimary}
+                      disabled={settingPrimary || archiving}
+                      style={({ pressed }) => [
+                        styles.actionRow,
+                        pressed && styles.actionRowPressed,
+                        (settingPrimary || archiving) &&
+                          styles.actionRowDisabled,
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.actionIconBox,
+                          styles.primaryActionIconBox,
+                        ]}
+                      >
+                        {settingPrimary ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={COLORS.darkBg}
+                          />
+                        ) : (
+                          <Ionicons
+                            name="star"
+                            size={19}
+                            color={COLORS.darkBg}
+                          />
+                        )}
+                      </View>
+
+                      <View style={styles.actionTextGroup}>
+                        <Text style={styles.actionTitle}>
+                          Set as Primary Motorcycle
+                        </Text>
+                        <Text style={styles.actionSubtitle}>
+                          Use as your default bike on Home & SOS dispatch
+                        </Text>
+                      </View>
+
+                      <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={COLORS.textMuted}
+                      />
+                    </Pressable>
+
+                    <View style={styles.actionDivider} />
+                  </>
+                )}
+
+                <Pressable
+                  onPress={handleArchiveMotorcycle}
+                  disabled={archiving || settingPrimary}
+                  style={({ pressed }) => [
+                    styles.actionRow,
+                    pressed && styles.actionRowPressed,
+                    (archiving || settingPrimary) && styles.actionRowDisabled,
+                  ]}
+                >
+                  <View
+                    style={[styles.actionIconBox, styles.archiveActionIconBox]}
+                  >
+                    {archiving ? (
+                      <ActivityIndicator size="small" color={COLORS.danger} />
+                    ) : (
+                      <Ionicons
+                        name="archive-outline"
+                        size={19}
+                        color={COLORS.danger}
+                      />
+                    )}
+                  </View>
+
+                  <View style={styles.actionTextGroup}>
+                    <Text
+                      style={[styles.actionTitle, styles.archiveActionTitle]}
+                    >
+                      Archive Motorcycle
+                    </Text>
+                    <Text style={styles.actionSubtitle}>
+                      Remove from active garage while keeping service & LTO
+                      history
+                    </Text>
+                  </View>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={COLORS.danger}
+                  />
+                </Pressable>
+              </>
+            )}
+          </View>
+        </View>
       </ScrollView>
 
       <PersonalMaintenanceModal
@@ -550,6 +956,112 @@ export default function MotorcycleDetailsScreen() {
         onClose={() => setDiyModalVisible(false)}
         onSaved={handleDiySaved}
       />
+
+      {/* EDIT NICKNAME, ODOMETER & COLOR MODAL */}
+      <Modal
+        visible={editModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!savingEdit) setEditModalVisible(false);
+        }}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.modalBackdrop}
+        >
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Edit Motorcycle</Text>
+              <Pressable
+                onPress={() => !savingEdit && setEditModalVisible(false)}
+                style={styles.modalCloseBtn}
+                accessibilityLabel="Close edit modal"
+              >
+                <Ionicons name="close" size={18} color={COLORS.textDark} />
+              </Pressable>
+            </View>
+
+            <View style={styles.modalHintBox}>
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={16}
+                color={COLORS.accentPurple}
+              />
+              <Text style={styles.modalHintText}>
+                Official registration info (Plate, Engine & Chassis No.) stays
+                managed by your LTO OR/CR Vault.
+              </Text>
+            </View>
+
+            <Text style={styles.fieldLabel}>Preferred Name / Nickname</Text>
+            <TextInput
+              style={styles.fieldInput}
+              value={nicknameInput}
+              onChangeText={setNicknameInput}
+              placeholder={`e.g. Daily ${motorcycle.model ?? "Bike"}`}
+              placeholderTextColor={COLORS.textMuted}
+              maxLength={60}
+            />
+
+            <Text style={styles.fieldLabel}>Current Odometer (km)</Text>
+            <TextInput
+              style={styles.fieldInput}
+              value={odometerInput}
+              onChangeText={(text) =>
+                setOdometerInput(text.replace(/[^0-9]/g, ""))
+              }
+              placeholder="e.g. 12500"
+              placeholderTextColor={COLORS.textMuted}
+              keyboardType="number-pad"
+            />
+
+            <Text style={styles.fieldLabel}>Color (Optional)</Text>
+            <TextInput
+              style={styles.fieldInput}
+              value={colorInput}
+              onChangeText={setColorInput}
+              placeholder="e.g. Matte Black"
+              placeholderTextColor={COLORS.textMuted}
+              maxLength={50}
+            />
+
+            <View style={styles.modalFooterRow}>
+              <Pressable
+                onPress={() => setEditModalVisible(false)}
+                disabled={savingEdit}
+                style={styles.modalCancelBtn}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleSaveEdit}
+                disabled={savingEdit}
+                style={[
+                  styles.modalSaveBtn,
+                  savingEdit && styles.modalSaveBtnDisabled,
+                ]}
+              >
+                {savingEdit ? (
+                  <ActivityIndicator size="small" color={COLORS.darkBg} />
+                ) : (
+                  <>
+                    <Ionicons
+                      name="checkmark"
+                      size={17}
+                      color={COLORS.darkBg}
+                    />
+                    <Text style={styles.modalSaveText}>Save Changes</Text>
+                  </>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }

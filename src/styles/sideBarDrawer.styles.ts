@@ -181,4 +181,19 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     marginLeft: 8,
   },
+  navBadge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    backgroundColor: COLORS.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 6,
+  },
+  navBadgeText: {
+    color: COLORS.darkBg,
+    fontFamily: FONTS.extraBold,
+    fontSize: 11,
+  },
 });

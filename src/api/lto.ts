@@ -1,11 +1,35 @@
 import type {
   LtoComplianceRecord,
   LtoDocSlot,
+  LtoScanResponse,
+  LtoUploadFile,
   SubmitLtoPayload,
 } from "../types/lto";
 import client from "./client";
 
 export const ltoApi = {
+  async scanDocument(
+    slot: LtoDocSlot,
+    file: LtoUploadFile,
+  ): Promise<LtoScanResponse> {
+    const formData = new FormData();
+    formData.append("document_type", slot);
+    formData.append("file", {
+      uri: file.uri,
+      name: file.name,
+      type: file.type,
+    } as any);
+
+    const response = await client.post("/lto-compliance/scan", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+      timeout: 45000,
+    });
+
+    return response.data;
+  },
+
   async listForMotorcycle(
     motorcycleId: number,
   ): Promise<LtoComplianceRecord[]> {
@@ -64,6 +88,35 @@ export const ltoApi = {
   getImageUrl(ltoId: number, doc: LtoDocSlot = "cr"): string {
     const base = (client.defaults.baseURL || "").replace(/\/+$/, "");
     return `${base}/lto-compliance/${ltoId}/image?doc=${doc}`;
+  },
+  async fetchDocumentDataUri(
+    ltoId: number,
+    doc: LtoDocSlot = "cr",
+  ): Promise<string> {
+    const response = await client.get(`/lto-compliance/${ltoId}/image`, {
+      params: { doc },
+      responseType: "blob",
+      headers: {
+        Accept: "image/*, application/json",
+      },
+      timeout: 30000,
+    });
+
+    const blob = response.data as Blob;
+
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === "string") {
+          resolve(reader.result);
+        } else {
+          reject(new Error("Could not decode document image."));
+        }
+      };
+      reader.onerror = () =>
+        reject(new Error("Failed to read private document image."));
+      reader.readAsDataURL(blob);
+    });
   },
   async listAll(): Promise<LtoComplianceRecord[]> {
     const response = await client.get("/lto-compliance");

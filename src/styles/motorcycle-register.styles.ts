@@ -302,4 +302,259 @@ export const motorcycleRegisterStyles = StyleSheet.create({
     fontFamily: FONTS.extraBold,
     color: COLORS.accentPurple,
   },
+  // AI CR Scanner Card
+  aiCard: {
+    backgroundColor: COLORS.darkBg,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.accentPurple,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+  },
+
+  aiCardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+
+  aiEyebrowPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(255, 215, 0, 0.14)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+
+  aiEyebrowText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.primary,
+    letterSpacing: 0.8,
+  },
+
+  aiTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 17,
+    color: COLORS.textLight,
+    letterSpacing: -0.3,
+  },
+
+  aiSubtitle: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: "#CFC7D8",
+    lineHeight: 18,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+
+  aiActionRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+
+  aiPrimaryBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.full,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+  },
+
+  aiPrimaryBtnText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+    color: COLORS.darkBg,
+  },
+
+  aiSecondaryBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.16)",
+    borderRadius: RADIUS.full,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+  },
+
+  aiSecondaryBtnText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textLight,
+  },
+
+  aiScanningBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    borderRadius: RADIUS.md,
+    padding: 12,
+    marginTop: 12,
+  },
+
+  aiScanningText: {
+    flex: 1,
+    fontFamily: FONTS.semiBold,
+    fontSize: 12,
+    color: COLORS.textLight,
+  },
+
+  aiPreviewRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    borderRadius: RADIUS.md,
+    padding: 10,
+    marginTop: 12,
+  },
+
+  aiPreviewThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.sm,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+  },
+
+  aiPreviewInfo: {
+    flex: 1,
+  },
+
+  aiPreviewLabel: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textLight,
+  },
+
+  aiPreviewSub: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: "#CFC7D8",
+    marginTop: 2,
+  },
+
+  aiBannerSuccess: {
+    backgroundColor: "rgba(32, 165, 115, 0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(32, 165, 115, 0.35)",
+    borderRadius: RADIUS.md,
+    padding: 12,
+    marginTop: 12,
+  },
+
+  aiBannerError: {
+    backgroundColor: "rgba(239, 68, 68, 0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(239, 68, 68, 0.42)",
+    borderRadius: RADIUS.md,
+    padding: 12,
+    marginTop: 12,
+  },
+
+  aiBannerWarn: {
+    backgroundColor: "rgba(255, 152, 0, 0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 152, 0, 0.42)",
+    borderRadius: RADIUS.md,
+    padding: 12,
+    marginTop: 12,
+  },
+
+  aiBannerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 4,
+  },
+
+  aiBannerTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+
+  aiBannerTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+    color: COLORS.textLight,
+  },
+
+  aiBannerBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
+  },
+
+  aiBannerBadgeText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 9,
+    color: COLORS.textLight,
+    letterSpacing: 0.5,
+  },
+
+  aiBannerText: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: "#EFEAF4",
+    lineHeight: 17,
+  },
+
+  aiWarningItem: {
+    fontFamily: FONTS.medium,
+    fontSize: 11,
+    color: "#FDE68A",
+    lineHeight: 16,
+    marginTop: 4,
+  },
+
+  // Field Label + Confidence Check Pill
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+
+  labelInline: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.textDark,
+  },
+
+  checkBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(255, 152, 0, 0.15)",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADIUS.full,
+  },
+
+  checkBadgeText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.warning,
+  },
+
+  inputNeedsCheck: {
+    borderColor: COLORS.warning,
+    backgroundColor: "#FFFBF2",
+  },
 });

@@ -11,11 +11,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import client from "../../api/client";
-import { AppSidebarDrawer } from "../../components/AppSidebarDrawer";
-import { RIDER_DRAWER_GROUPS } from "../../constants/navigation";
-import { COLORS } from "../../constants/theme";
-import { requestsStyles as styles } from "../../styles/requests.styles";
+import client from "../api/client";
+import { AppSidebarDrawer } from "../components/AppSidebarDrawer";
+import { RIDER_DRAWER_GROUPS } from "../constants/navigation";
+import { COLORS } from "../constants/theme";
+import { requestsStyles as styles } from "../styles/requests.styles";
 
 type Consultation = {
   id: number;

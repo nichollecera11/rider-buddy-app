@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as ScreenCapture from "expo-screen-capture";
 import ConsultationReviewCard from "../../components/ConsultationReviewCard";
 import type { Review } from "../../types/review";
 
@@ -25,10 +26,12 @@ import {
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { openConsultationConversation } from "../../api/chat";
 import { consultationApi } from "../../api/consultation";
 import QrScannerModal from "../../components/QrScannerModal";
 import { COLORS } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
+import { useChat } from "../../context/ChatContext";
 import { styles } from "../../styles/consultationDetail.styles";
 import type {
   ConsultationDetail,
@@ -96,12 +99,49 @@ const severityColor = (severity: DiagnosticSeverity): string => {
       return COLORS.success;
   }
 };
+const getRemainingSeconds = (
+  isoTimestamp?: string | null,
+  fallbackSeconds = 120,
+): number => {
+  if (!isoTimestamp) return fallbackSeconds;
+  const parsed = Date.parse(isoTimestamp);
+  if (!Number.isFinite(parsed)) return fallbackSeconds;
+  const diff = Math.ceil((parsed - Date.now()) / 1000);
+  // Fall back to standard window if phone/PC clocks are slightly skewed
+  if (diff <= 0 || diff > fallbackSeconds + 5) return fallbackSeconds;
+  return diff;
+};
 
 export default function ConsultationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, mechanicProfile, activeMode } = useAuth();
+  const { conversations, refreshInbox } = useChat();
+  const [openingChat, setOpeningChat] = useState(false);
+
+  const consultationThread = conversations.find(
+    (c) => c.type === "consultation" && c.consultation_id === consultation?.id,
+  );
+  const chatUnreadCount = consultationThread?.unread_count ?? 0;
+
+  const handleOpenChat = async () => {
+    if (!consultation || openingChat) return;
+    try {
+      setOpeningChat(true);
+      const convo = await openConsultationConversation(consultation.id);
+      void refreshInbox();
+      router.push(`/chat/${convo.id}` as any);
+    } catch (err: any) {
+      Alert.alert(
+        "Chat Unavailable",
+        err?.response?.data?.message ||
+          "Could not open chat for this consultation right now.",
+      );
+    } finally {
+      setOpeningChat(false);
+    }
+  };
 
   const [consultation, setConsultation] = useState<ConsultationDetail | null>(
     null,
@@ -122,12 +162,17 @@ export default function ConsultationDetailScreen() {
   const [pendingQrScan, setPendingQrScan] = useState<PendingQrScan | null>(
     null,
   );
+  const [confirmExpiresIn, setConfirmExpiresIn] = useState(0);
 
   // Mechanic QR Scanner state
   const [scannerVisible, setScannerVisible] = useState(false);
   const [scanningQr, setScanningQr] = useState(false);
-  const [awaitingRiderConfirmation, setAwaitingRiderConfirmation] =
-    useState(false);
+  const [mechanicPendingScan, setMechanicPendingScan] = useState<{
+    challengeId: number;
+    expiresAt?: string | null;
+  } | null>(null);
+  const [mechanicWaitSeconds, setMechanicWaitSeconds] = useState(0);
+  const awaitingRiderConfirmation = mechanicPendingScan !== null;
 
   // Diagnostic Report form state
   const [findings, setFindings] = useState("");
@@ -231,7 +276,7 @@ export default function ConsultationDetailScreen() {
   // Reset waiting banner once job flips to ongoing
   useEffect(() => {
     if (consultation?.status && consultation.status !== "accepted") {
-      setAwaitingRiderConfirmation(false);
+      setMechanicPendingScan(null);
     }
   }, [consultation?.status]);
 
@@ -323,9 +368,35 @@ export default function ConsultationDetailScreen() {
     return () => clearInterval(timer);
   }, [qrToken]);
 
-  // Rider polls for mechanic QR scan
   useEffect(() => {
-    if (!isRider || !qrToken || !consultation || pendingQrScan) return;
+    if (!qrToken) return;
+
+    void ScreenCapture.preventScreenCaptureAsync("arrival-qr");
+
+    // iOS fallback: invalidate the active QR immediately if a screenshot is taken
+    const subscription = ScreenCapture.addScreenshotListener(() => {
+      setQrToken("");
+      setQrExpiresIn(0);
+      Alert.alert(
+        "Screenshot Blocked",
+        "For your safety, arrival QR codes cannot be screenshotted. Generate a new code when your mechanic is physically with you.",
+      );
+    });
+
+    return () => {
+      subscription.remove();
+      void ScreenCapture.allowScreenCaptureAsync("arrival-qr");
+    };
+  }, [qrToken]);
+
+  // Rider polls for mechanic QR scan
+  // Rider polls for mechanic QR scan & syncs expiry/revocation from server
+  useEffect(() => {
+    if (!isRider || !consultation || consultation.status !== "accepted") {
+      setPendingQrScan(null);
+      setConfirmExpiresIn(0);
+      return;
+    }
 
     let active = true;
     let inFlight = false;
@@ -335,7 +406,13 @@ export default function ConsultationDetailScreen() {
       inFlight = true;
       try {
         const data = await consultationApi.getPendingQrScan(consultation.id);
-        if (active && data) setPendingQrScan(data);
+        if (!active) return;
+
+        setPendingQrScan((prev) => {
+          if (!data) return null;
+          if (prev?.challenge_id === data.challenge_id) return prev;
+          return data;
+        });
       } catch {
         // Silently ignore transient polling errors
       } finally {
@@ -352,7 +429,72 @@ export default function ConsultationDetailScreen() {
       active = false;
       clearInterval(interval);
     };
-  }, [isRider, qrToken, consultation?.id, pendingQrScan]);
+  }, [isRider, consultation?.id, consultation?.status]);
+
+  // Rider 2-minute Confirm/Reject countdown — auto-dismisses card at 0s
+  useEffect(() => {
+    if (!pendingQrScan) {
+      setConfirmExpiresIn(0);
+      return;
+    }
+
+    let remaining = getRemainingSeconds(
+      pendingQrScan.confirmation_expires_at,
+      120,
+    );
+    setConfirmExpiresIn(remaining);
+
+    const timer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(timer);
+        setConfirmExpiresIn(0);
+        setPendingQrScan(null);
+        setQrToken("");
+        setQrExpiresIn(0);
+        return;
+      }
+      setConfirmExpiresIn(remaining);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [pendingQrScan?.challenge_id]);
+
+  // Clear mechanic waiting state when consultation status moves past "accepted"
+  useEffect(() => {
+    if (consultation?.status && consultation.status !== "accepted") {
+      setMechanicPendingScan(null);
+      setMechanicWaitSeconds(0);
+    }
+  }, [consultation?.status]);
+
+  // Mechanic 2-minute confirmation wait countdown — auto-resets if rider doesn't respond
+  useEffect(() => {
+    if (!mechanicPendingScan) {
+      setMechanicWaitSeconds(0);
+      return;
+    }
+
+    let remaining = getRemainingSeconds(mechanicPendingScan.expiresAt, 120);
+    setMechanicWaitSeconds(remaining);
+
+    const timer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(timer);
+        setMechanicWaitSeconds(0);
+        setMechanicPendingScan(null);
+        Alert.alert(
+          "Confirmation Timed Out",
+          "The rider didn't confirm within 2 minutes. Ask them to generate a new QR code and scan again.",
+        );
+        return;
+      }
+      setMechanicWaitSeconds(remaining);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [mechanicPendingScan]);
 
   const handleGoBack = () => {
     if (router.canGoBack()) {
@@ -411,9 +553,12 @@ export default function ConsultationDetailScreen() {
     if (!consultation || scanningQr) return;
     setScanningQr(true);
     try {
-      await consultationApi.scanQr(consultation.id, token);
+      const scanData = await consultationApi.scanQr(consultation.id, token);
       setScannerVisible(false);
-      setAwaitingRiderConfirmation(true);
+      setMechanicPendingScan({
+        challengeId: scanData.challenge_id,
+        expiresAt: scanData.confirmation_expires_at,
+      });
       Alert.alert(
         "QR Scanned!",
         "Waiting for the rider to tap 'Confirm Arrival' on their phone. This screen will update automatically.",
@@ -582,6 +727,9 @@ export default function ConsultationDetailScreen() {
     if (!consultation) return;
     setQrLoading(true);
     setQrToken("");
+    setQrExpiresIn(0);
+    setPendingQrScan(null);
+    setConfirmExpiresIn(0);
     try {
       const data = await consultationApi.generateQr(consultation.id);
       setQrToken(data.token);
@@ -607,6 +755,7 @@ export default function ConsultationDetailScreen() {
         confirmed,
       );
       setPendingQrScan(null);
+      setConfirmExpiresIn(0);
       setQrToken("");
       setQrExpiresIn(0);
 
@@ -620,10 +769,17 @@ export default function ConsultationDetailScreen() {
           : "The scan was rejected. Generate a new QR code when your mechanic arrives.",
       );
     } catch (err: any) {
+      const status = err?.response?.status;
+      if (status && [404, 409, 410, 422].includes(status)) {
+        setPendingQrScan(null);
+        setConfirmExpiresIn(0);
+        setQrToken("");
+        setQrExpiresIn(0);
+      }
       Alert.alert(
         "Confirmation Failed",
         err?.response?.data?.message ||
-          "Unable to process arrival confirmation.",
+          "This arrival scan has expired. Generate a new QR code to try again.",
       );
     } finally {
       setUpdating(false);
@@ -1003,6 +1159,53 @@ export default function ConsultationDetailScreen() {
             </Text>
           </View>
         </View>
+        {consultation.mechanic ? (
+          <TouchableOpacity
+            style={[styles.chatActionCard, openingChat && styles.disabledBtn]}
+            onPress={handleOpenChat}
+            disabled={openingChat}
+            activeOpacity={0.85}
+          >
+            <View style={styles.chatActionLeft}>
+              <View style={styles.chatActionIconBox}>
+                <Ionicons
+                  name="chatbubble-ellipses"
+                  size={20}
+                  color={COLORS.primary}
+                />
+              </View>
+              <View style={styles.chatActionTextWrap}>
+                <Text style={styles.chatActionTitle}>
+                  {isAssignedMechanic ? "Message Rider" : "Message Mechanic"}
+                </Text>
+                <Text style={styles.chatActionSub} numberOfLines={1}>
+                  {isAssignedMechanic
+                    ? `Chat with ${consultation.user?.name || "the rider"} about this job`
+                    : `Send photos or updates to ${consultation.mechanic.name || "your mechanic"}`}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.chatActionRight}>
+              {chatUnreadCount > 0 ? (
+                <View style={styles.chatUnreadPill}>
+                  <Text style={styles.chatUnreadPillText}>
+                    {chatUnreadCount > 99 ? "99+" : chatUnreadCount}
+                  </Text>
+                </View>
+              ) : null}
+              {openingChat ? (
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              ) : (
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={COLORS.primary}
+                />
+              )}
+            </View>
+          </TouchableOpacity>
+        ) : null}
 
         {/* ================= PENDING STAGE ================= */}
         {isAssignedMechanic && consultation.status === "pending" && (
@@ -1098,9 +1301,6 @@ export default function ConsultationDetailScreen() {
                   ]}
                 >
                   QR expires in {qrExpiresIn}s
-                </Text>
-                <Text style={styles.tokenPreview} selectable>
-                  Token: {qrToken}
                 </Text>
               </View>
             ) : null}

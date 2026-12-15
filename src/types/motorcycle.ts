@@ -30,6 +30,7 @@ export interface Motorcycle {
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
+  nickname?: string | null;
 }
 
 export interface RegisterMotorcyclePayload {

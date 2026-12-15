@@ -6,11 +6,13 @@ export const diyStyles = StyleSheet.create({
   addDiyBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 5,
     backgroundColor: COLORS.primary,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: RADIUS.full,
+    flexShrink: 0,
   },
   addDiyBtnText: {
     fontFamily: FONTS.extraBold,

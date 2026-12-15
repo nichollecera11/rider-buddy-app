@@ -14,12 +14,14 @@ import {
 import { resolveMediaUrl } from "../api/profile";
 import { COLORS } from "../constants/theme";
 import { useAuth } from "../context/AuthContext";
+import { useChat } from "../context/ChatContext";
 import { styles } from "../styles/sideBarDrawer.styles";
 
 export interface DrawerNavItem {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   route: string;
+  badgeKey?: "chat";
 }
 
 export interface DrawerNavGroup {
@@ -47,6 +49,7 @@ export const AppSidebarDrawer: React.FC<AppSidebarDrawerProps> = ({
     switchMode,
     refreshMe,
   } = useAuth();
+  const { unreadTotal } = useChat();
   const [switching, setSwitching] = useState(false);
 
   const status = capabilities.mechanic_verification_status;
@@ -177,25 +180,36 @@ export const AppSidebarDrawer: React.FC<AppSidebarDrawerProps> = ({
               <View key={group.title} style={styles.navGroup}>
                 <Text style={styles.groupTitle}>{group.title}</Text>
 
-                {group.items.map((item) => (
-                  <TouchableOpacity
-                    key={item.label}
-                    onPress={() => navigateAndClose(item.route)}
-                    style={styles.navItem}
-                  >
-                    <Ionicons
-                      name={item.icon}
-                      size={21}
-                      color={COLORS.accentPurple}
-                    />
-                    <Text style={styles.navItemLabel}>{item.label}</Text>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={15}
-                      color={COLORS.textMuted}
-                    />
-                  </TouchableOpacity>
-                ))}
+                {group.items.map((item) => {
+                  const badgeCount = item.badgeKey === "chat" ? unreadTotal : 0;
+
+                  return (
+                    <TouchableOpacity
+                      key={item.label}
+                      onPress={() => navigateAndClose(item.route)}
+                      style={styles.navItem}
+                    >
+                      <Ionicons
+                        name={item.icon}
+                        size={21}
+                        color={COLORS.accentPurple}
+                      />
+                      <Text style={styles.navItemLabel}>{item.label}</Text>
+                      {badgeCount > 0 ? (
+                        <View style={styles.navBadge}>
+                          <Text style={styles.navBadgeText}>
+                            {badgeCount > 99 ? "99+" : badgeCount}
+                          </Text>
+                        </View>
+                      ) : null}
+                      <Ionicons
+                        name="chevron-forward"
+                        size={15}
+                        color={COLORS.textMuted}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             ))}
 

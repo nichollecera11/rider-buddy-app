@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import { queryClient } from "../api/queryClient";
 import { COLORS } from "../constants/theme";
 import { AuthProvider, useAuth } from "../context/AuthContext";
+import { ChatProvider } from "../context/ChatContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -93,7 +94,9 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <RootLayoutNav />
+        <ChatProvider>
+          <RootLayoutNav />
+        </ChatProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -258,7 +258,7 @@ export default function ProfileScreen() {
           <TouchableOpacity
             style={styles.menuItem}
             activeOpacity={0.75}
-            onPress={() => router.push("/(tabs)/requests")}
+            onPress={() => router.push("/requests")}
           >
             <View style={styles.menuLeft}>
               <View style={[styles.menuIconBox, styles.iconBoxGreen]}>

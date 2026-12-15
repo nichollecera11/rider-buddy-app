@@ -33,11 +33,15 @@ export interface MaintenanceLog {
 
 export interface PendingQrScan {
   challenge_id: number;
-  consultation_id: number;
-  confirmation_expires_at: string;
+  consultation_id?: number;
+  scanned_at?: string | null;
+  confirmation_expires_at?: string | null;
+  mechanic_name?: string | null;
   mechanic?: {
+    id?: number;
     name?: string | null;
     shop_name?: string | null;
+    specialization?: string | null;
   } | null;
 }
 

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "rider-buddy-app",
+    "name": "Rider Buddy",
     "slug": "rider-buddy-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,9 +8,11 @@
     "scheme": "riderbuddyapp",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.riderbuddy.app",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.riderbuddy.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -40,6 +42,13 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Allow Rider Buddy to access your location to share your motorcycle breakdown location with nearby mechanics."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#4C246B"
         }
       ]
     ],

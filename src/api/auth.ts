@@ -1,7 +1,7 @@
 import client from "./client";
 
 export type OtpChannel = "email" | "sms";
-export type OtpPurpose = "register";
+export type OtpPurpose = "register" | "reset_password";
 
 export interface SendAuthOtpResponse {
   channel: OtpChannel;
@@ -16,6 +16,11 @@ export interface VerifyAuthOtpResponse {
   identifier: string;
   verification_token: string;
   expires_in_seconds: number;
+}
+
+export interface ResetPasswordResponse {
+  status: string;
+  message: string;
 }
 
 export const authApi = {
@@ -45,5 +50,20 @@ export const authApi = {
       purpose,
     });
     return response.data.data;
+  },
+
+  async resetPassword(
+    email: string,
+    password: string,
+    passwordConfirmation: string,
+    resetToken: string,
+  ): Promise<ResetPasswordResponse> {
+    const response = await client.post("/auth/password/reset", {
+      email,
+      password,
+      password_confirmation: passwordConfirmation,
+      reset_token: resetToken,
+    });
+    return response.data;
   },
 };

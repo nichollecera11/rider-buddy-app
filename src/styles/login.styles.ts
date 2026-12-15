@@ -407,4 +407,13 @@ export const styles = StyleSheet.create({
     color: COLORS.textMuted,
     textAlign: "center",
   },
+  forgotRow: {
+    alignItems: "flex-end",
+    marginTop: 8,
+  },
+  forgotText: {
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    color: COLORS.accentPurple,
+  },
 });

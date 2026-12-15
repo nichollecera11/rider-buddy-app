@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -33,6 +34,16 @@ function extractErrorMessage(error: any, fallback: string): string {
 }
 
 export default function LoginScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ email?: string }>();
+
+  useEffect(() => {
+    if (typeof params.email === "string" && params.email.trim()) {
+      setEmail(params.email.trim());
+      setPassword("");
+    }
+  }, [params.email]);
+
   const [isRegistering, setIsRegistering] = useState(false);
 
   // Shared & Sign-In fields
@@ -377,6 +388,19 @@ export default function LoginScreen() {
                       size={19}
                       color={COLORS.textMuted}
                     />
+                  </TouchableOpacity>
+                </View>
+                <View style={styles.forgotRow}>
+                  <TouchableOpacity
+                    onPress={() =>
+                      router.push({
+                        pathname: "/(auth)/forgot-password",
+                        params: email.trim() ? { email: email.trim() } : {},
+                      })
+                    }
+                    activeOpacity={0.1}
+                  >
+                    <Text style={styles.forgotText}>Forgot password?</Text>
                   </TouchableOpacity>
                 </View>
 

@@ -9,8 +9,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../../context/AuthContext";
 
 import { Ionicons } from "@expo/vector-icons";
+import * as Location from "expo-location";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import client from "../../api/client";
 import { AppSidebarDrawer } from "../../components/AppSidebarDrawer";
@@ -34,6 +36,7 @@ import {
   formatDistance,
   formatEta,
   getRoadRoute,
+  haversineDistanceKm,
   type RouteResult,
 } from "../../utils/routing";
 
@@ -58,6 +61,11 @@ type GarageResponse = {
 
 type Mechanic = {
   id: number;
+  user_id?: number | null;
+  user?: {
+    id: number;
+    name?: string;
+  } | null;
   name: string;
   shop_name: string | null;
   address: string | null;
@@ -74,6 +82,7 @@ type Mechanic = {
   reviews_count?: number | null;
   latitude: number | string | null;
   longitude: number | string | null;
+  distance?: number | string | null;
 };
 
 type MechanicsResponse = {
@@ -172,6 +181,21 @@ const HOME_PRESET_MAP: Record<
   },
 };
 
+type SosMechanicFilter = "all" | "vulcanizing" | "towing" | "24_7";
+
+const SOS_FILTER_CHIPS: Array<{
+  id: SosMechanicFilter;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
+  { id: "all", label: "All Nearby", icon: "grid-outline" },
+  { id: "vulcanizing", label: "Vulcanizing", icon: "disc-outline" },
+  { id: "towing", label: "Towing", icon: "car-outline" },
+  { id: "24_7", label: "24/7", icon: "time-outline" },
+];
+
+const VISIBLE_MECHANIC_LIMIT = 5;
+
 function parseCoord(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined || value === "") return null;
   const num = Number(value);
@@ -179,11 +203,14 @@ function parseCoord(value: number | string | null | undefined): number | null {
 }
 
 export default function ConsultsScreen() {
+  const { user, mechanicProfile } = useAuth();
   const router = useRouter();
   const { preset } = useLocalSearchParams<{ preset?: string }>();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [towingOnly, setTowingOnly] = useState(false);
+  const [sosFilter, setSosFilter] = useState<SosMechanicFilter>("all");
+  const [showAllMechanics, setShowAllMechanics] = useState(false);
   const [activePresetLabel, setActivePresetLabel] = useState<string | null>(
     null,
   );
@@ -210,6 +237,7 @@ export default function ConsultsScreen() {
   const [routeResult, setRouteResult] = useState<RouteResult | null>(null);
 
   const [isCapturingLocation, setIsCapturingLocation] = useState(false);
+  const locationCaptureLock = useRef(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionLock = useRef(false);
@@ -274,6 +302,12 @@ export default function ConsultsScreen() {
     syncAutoSummary([config.symptomId]);
   }, [preset, syncAutoSummary]);
 
+  useEffect(() => {
+    if (towingOnly) {
+      setSosFilter("towing");
+    }
+  }, [towingOnly]);
+
   const loadMotorcycles = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(null);
@@ -322,36 +356,109 @@ export default function ConsultsScreen() {
     }, [loadMotorcycles]),
   );
 
-  const loadMechanics = useCallback(async () => {
-    setIsLoadingMechanics(true);
-    setMechanicError(null);
+  const handleCaptureLocation = useCallback(async () => {
+    if (locationCaptureLock.current) return;
+
+    locationCaptureLock.current = true;
+    setIsCapturingLocation(true);
+    setLocationError(null);
 
     try {
-      const response = await client.get<MechanicsResponse>("/mechanics");
+      const location = await getCurrentBreakdownLocation();
 
-      const availableMechanics = response.data.data.data.filter(
-        (mechanic) => mechanic.is_available,
-      );
-
-      setMechanics(availableMechanics);
-
-      setSelectedMechanicId((currentId) =>
-        currentId !== null &&
-        availableMechanics.some((mechanic) => mechanic.id === currentId)
-          ? currentId
-          : null,
-      );
+      setBreakdownLocation(location);
+      setManualLocationName("");
     } catch (error) {
-      console.error("Failed to load mechanics:", error);
-      setMechanicError("Couldn't load mechanics. Please try again.");
+      setLocationError(
+        error instanceof Error
+          ? error.message
+          : "Unable to capture your location. Please try again.",
+      );
     } finally {
-      setIsLoadingMechanics(false);
+      locationCaptureLock.current = false;
+      setIsCapturingLocation(false);
     }
   }, []);
 
+  const loadMechanics = useCallback(
+    async (coords?: { latitude: number; longitude: number } | null) => {
+      setIsLoadingMechanics(true);
+      setMechanicError(null);
+
+      try {
+        const params: Record<string, string | number> = {
+          mobile_rescue: 1,
+          per_page: 25,
+        };
+
+        if (coords) {
+          params.lat = coords.latitude;
+          params.lng = coords.longitude;
+        }
+
+        const response = await client.get<MechanicsResponse>("/mechanics", {
+          params,
+        });
+
+        const availableMechanics = response.data.data.data.filter(
+          (mechanic) =>
+            mechanic.is_available &&
+            mechanic.offers_mobile_rescue !== false &&
+            mechanic.offers_mobile_rescue !== 0,
+        );
+
+        setMechanics(availableMechanics);
+
+        setSelectedMechanicId((currentId) =>
+          currentId !== null &&
+          availableMechanics.some((mechanic) => mechanic.id === currentId)
+            ? currentId
+            : null,
+        );
+      } catch (error) {
+        console.error("Failed to load mechanics:", error);
+        setMechanicError("Couldn't load mechanics. Please try again.");
+      } finally {
+        setIsLoadingMechanics(false);
+      }
+    },
+    [],
+  );
+
+  // Re-fetch nearest mechanics whenever the breakdown pin updates
   useEffect(() => {
-    void loadMechanics();
-  }, [loadMechanics]);
+    void loadMechanics(
+      breakdownLocation
+        ? {
+            latitude: breakdownLocation.latitude,
+            longitude: breakdownLocation.longitude,
+          }
+        : null,
+    );
+  }, [
+    loadMechanics,
+    breakdownLocation?.latitude,
+    breakdownLocation?.longitude,
+  ]);
+
+  // Silently auto-capture GPS on open if foreground permission was already granted
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (active && status === "granted") {
+          await handleCaptureLocation();
+        }
+      } catch {
+        // User can still tap "Capture GPS Location" manually
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [handleCaptureLocation]);
 
   const selectedMechanic = useMemo(
     () => mechanics.find((m) => m.id === selectedMechanicId) ?? null,
@@ -396,28 +503,6 @@ export default function ConsultsScreen() {
     };
   }, [breakdownLocation, selectedMechanicCoords]);
 
-  const handleCaptureLocation = async () => {
-    if (isCapturingLocation) return;
-
-    setIsCapturingLocation(true);
-    setLocationError(null);
-
-    try {
-      const location = await getCurrentBreakdownLocation();
-
-      setBreakdownLocation(location);
-      setManualLocationName("");
-    } catch (error) {
-      setLocationError(
-        error instanceof Error
-          ? error.message
-          : "Unable to capture your location. Please try again.",
-      );
-    } finally {
-      setIsCapturingLocation(false);
-    }
-  };
-
   const handleMapPinAdjust = useCallback(async (coords: MapCoordinates) => {
     setLocationError(null);
     setManualLocationName("");
@@ -454,11 +539,103 @@ export default function ConsultsScreen() {
     return DEFAULT_MAP_CENTER;
   }, [breakdownLocation, selectedMechanicCoords]);
 
+  const routeBadge = useMemo<RouteBadgeInfo | null>(() => {
+    if (!routeResult) return null;
+    return {
+      distanceLabel: formatDistance(routeResult.distanceKm),
+      etaLabel: formatEta(routeResult.durationMinutes),
+      isEstimate: routeResult.isEstimate,
+    };
+  }, [routeResult]);
+
+  const getMechanicDistanceKm = useCallback(
+    (mechanic: Mechanic): number | null => {
+      const lat = parseCoord(mechanic.latitude);
+      const lng = parseCoord(mechanic.longitude);
+
+      if (breakdownLocation && lat !== null && lng !== null) {
+        return haversineDistanceKm(
+          {
+            latitude: breakdownLocation.latitude,
+            longitude: breakdownLocation.longitude,
+          },
+          { latitude: lat, longitude: lng },
+        );
+      }
+
+      const apiDist = Number(mechanic.distance);
+      return Number.isFinite(apiDist) && apiDist >= 0 ? apiDist : null;
+    },
+    [breakdownLocation],
+  );
+
+  const dispatchableMechanics = useMemo(
+    () =>
+      mechanics.filter((m) => {
+        const offersRescue =
+          m.offers_mobile_rescue !== false && m.offers_mobile_rescue !== 0;
+        const isOwnProfile =
+          (mechanicProfile?.id != null && m.id === mechanicProfile.id) ||
+          (user?.id != null &&
+            (m.user_id === user.id || m.user?.id === user.id));
+
+        return offersRescue && !isOwnProfile;
+      }),
+    [mechanics, mechanicProfile?.id, user?.id],
+  );
+
+  const needsVulcanizing = selectedSymptoms.includes("flat_tire");
+
+  const towingMechanics = useMemo(
+    () => dispatchableMechanics.filter((m) => m.offers_towing),
+    [dispatchableMechanics],
+  );
+
+  const displayedMechanics = useMemo(() => {
+    const filtered = dispatchableMechanics.filter((m) => {
+      if (sosFilter === "vulcanizing") return Boolean(m.offers_vulcanizing);
+      if (sosFilter === "towing") return Boolean(m.offers_towing);
+      if (sosFilter === "24_7") return Boolean(m.is_24_7);
+      return true;
+    });
+
+    const pool =
+      filtered.length > 0 || sosFilter !== "towing"
+        ? filtered
+        : dispatchableMechanics;
+
+    return [...pool].sort((a, b) => {
+      if (needsVulcanizing) {
+        const vulcDiff =
+          Number(Boolean(b.offers_vulcanizing)) -
+          Number(Boolean(a.offers_vulcanizing));
+        if (vulcDiff !== 0) return vulcDiff;
+      }
+
+      const distA = getMechanicDistanceKm(a) ?? Number.POSITIVE_INFINITY;
+      const distB = getMechanicDistanceKm(b) ?? Number.POSITIVE_INFINITY;
+      if (distA !== distB) return distA - distB;
+
+      return (
+        Number(Boolean(b.offers_towing)) - Number(Boolean(a.offers_towing))
+      );
+    });
+  }, [
+    dispatchableMechanics,
+    sosFilter,
+    needsVulcanizing,
+    getMechanicDistanceKm,
+  ]);
+
+  const visibleMechanics = showAllMechanics
+    ? displayedMechanics
+    : displayedMechanics.slice(0, VISIBLE_MECHANIC_LIMIT);
+
   const breakdownMarkers = useMemo<MapMarker[]>(() => {
-    const list: MapMarker[] = [];
+    const markers: MapMarker[] = [];
 
     if (breakdownLocation) {
-      list.push({
+      markers.push({
         id: "breakdown-sos",
         latitude: breakdownLocation.latitude,
         longitude: breakdownLocation.longitude,
@@ -470,32 +647,56 @@ export default function ConsultsScreen() {
       });
     }
 
-    if (selectedMechanic && selectedMechanicCoords) {
-      list.push({
-        id: `mechanic-${selectedMechanic.id}`,
-        latitude: selectedMechanicCoords.latitude,
-        longitude: selectedMechanicCoords.longitude,
-        title:
-          selectedMechanic.shop_name ||
-          selectedMechanic.name ||
-          "Selected Mechanic",
-        subtitle: selectedMechanic.specialization || "Dispatched Mechanic",
-        kind: "mechanic",
-        selected: true,
+    for (const mechanic of displayedMechanics) {
+      const lat = parseCoord(mechanic.latitude);
+      const lng = parseCoord(mechanic.longitude);
+      if (lat === null || lng === null) continue;
+
+      const distKm = getMechanicDistanceKm(mechanic);
+      const isVulc = Boolean(mechanic.offers_vulcanizing);
+
+      markers.push({
+        id: `mechanic-${mechanic.id}`,
+        latitude: lat,
+        longitude: lng,
+        title: mechanic.shop_name || mechanic.name,
+        subtitle: [
+          isVulc
+            ? "Vulcanizing"
+            : mechanic.specialization || "Roadside Mechanic",
+          distKm !== null ? `${formatDistance(distKm)} away` : null,
+        ]
+          .filter(Boolean)
+          .join(" • "),
+        kind: isVulc ? "vulcanizing" : "mechanic",
+        selected: mechanic.id === selectedMechanicId,
       });
     }
 
-    return list;
-  }, [breakdownLocation, selectedMechanic, selectedMechanicCoords]);
+    return markers;
+  }, [
+    breakdownLocation,
+    displayedMechanics,
+    selectedMechanicId,
+    getMechanicDistanceKm,
+  ]);
 
-  const routeBadge = useMemo<RouteBadgeInfo | null>(() => {
-    if (!routeResult) return null;
-    return {
-      distanceLabel: formatDistance(routeResult.distanceKm),
-      etaLabel: formatEta(routeResult.durationMinutes),
-      isEstimate: routeResult.isEstimate,
-    };
-  }, [routeResult]);
+  const handleMechanicMarkerPress = useCallback(
+    (markerId: string) => {
+      if (!markerId.startsWith("mechanic-")) return;
+      const id = Number(markerId.replace("mechanic-", ""));
+      if (!Number.isFinite(id)) return;
+
+      setSelectedMechanicId(id);
+
+      // Expand the list if the rider tapped a pin ranked beyond #5
+      const index = displayedMechanics.findIndex((m) => m.id === id);
+      if (index >= VISIBLE_MECHANIC_LIMIT) {
+        setShowAllMechanics(true);
+      }
+    },
+    [displayedMechanics],
+  );
 
   const handleFindAssistance = async () => {
     if (submissionLock.current) return;
@@ -539,6 +740,9 @@ export default function ConsultsScreen() {
         ? {
             latitude: breakdownLocation.latitude,
             longitude: breakdownLocation.longitude,
+            ...(trimmedManualLocation
+              ? { location_name: trimmedManualLocation }
+              : {}),
           }
         : {
             location_name: trimmedManualLocation,
@@ -587,26 +791,6 @@ export default function ConsultsScreen() {
     trimmedIssueLength >= 10,
     hasLocation,
   ].filter(Boolean).length;
-
-  const dispatchableMechanics = mechanics.filter(
-    (m) => m.offers_mobile_rescue !== false && m.offers_mobile_rescue !== 0,
-  );
-  const needsVulcanizing = selectedSymptoms.includes("flat_tire");
-  const towingMechanics = dispatchableMechanics.filter((m) => m.offers_towing);
-  const displayedMechanics =
-    towingOnly && towingMechanics.length > 0
-      ? towingMechanics
-      : [...dispatchableMechanics].sort((a, b) => {
-          if (needsVulcanizing) {
-            const vulcDiff =
-              Number(Boolean(b.offers_vulcanizing)) -
-              Number(Boolean(a.offers_vulcanizing));
-            if (vulcDiff !== 0) return vulcDiff;
-          }
-          return (
-            Number(Boolean(b.offers_towing)) - Number(Boolean(a.offers_towing))
-          );
-        });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -869,16 +1053,167 @@ export default function ConsultsScreen() {
           )}
         </View>
 
-        {/* STEP 2: Mechanic Selection */}
+        {/* STEP 2: Choose a Mechanic (Interactive Map + Synced Closest List) */}
         <View style={styles.sectionHeader}>
           <View style={styles.sectionHeaderText}>
             <Text style={styles.sectionEyebrow}>STEP 02</Text>
             <Text style={styles.sectionTitle}>Choose a Mechanic</Text>
             <Text style={styles.sectionDescription}>
-              Select an available mechanic for your motorcycle problem.
+              See who&apos;s nearest on the map—tap a mechanic or vulcanizing
+              pin to select and preview ETA.
             </Text>
           </View>
         </View>
+
+        <View style={styles.formCard}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={isCapturingLocation}
+            onPress={handleCaptureLocation}
+            activeOpacity={0.85}
+            style={[
+              styles.gpsButton,
+              isCapturingLocation && styles.btnDisabled,
+            ]}
+          >
+            {isCapturingLocation ? (
+              <>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+                <Text style={styles.gpsButtonText}>Capturing GPS...</Text>
+              </>
+            ) : (
+              <>
+                <Ionicons
+                  name="locate-outline"
+                  size={18}
+                  color={COLORS.primary}
+                />
+                <Text style={styles.gpsButtonText}>
+                  {breakdownLocation
+                    ? "Refresh My GPS Pin"
+                    : "Capture My GPS Location"}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.mapContainer}>
+            <RiderBuddyMap
+              center={breakdownMapCenter}
+              zoom={15}
+              height={250}
+              markers={breakdownMarkers}
+              routeCoordinates={routeResult?.coordinates ?? []}
+              routeBadge={routeBadge}
+              onMarkerPress={handleMechanicMarkerPress}
+              onMapPress={handleMapPinAdjust}
+            />
+          </View>
+
+          <View style={styles.mapHintBar}>
+            <Ionicons
+              name="pin-outline"
+              size={14}
+              color={COLORS.accentPurple}
+            />
+            <Text style={styles.mapHintText}>
+              {breakdownLocation
+                ? "Tap any mechanic/vulcanizing pin to select, or tap the road to adjust your SOS pin."
+                : "Tap a mechanic pin to select, or tap the map to drop your breakdown pin."}
+            </Text>
+          </View>
+
+          {breakdownLocation && (
+            <View style={styles.gpsSuccessBox}>
+              <View style={styles.gpsSuccessHeader}>
+                <View style={styles.gpsSuccessHeaderLeft}>
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={16}
+                    color={COLORS.success}
+                  />
+                  <Text style={styles.gpsSuccessBadge}>
+                    SOS PIN LOCKED ON MAP
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => setBreakdownLocation(null)}
+                  hitSlop={8}
+                >
+                  <Text style={styles.gpsClearText}>Clear pin</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.gpsSuccessText}>
+                {breakdownLocation.formattedAddress
+                  ? breakdownLocation.formattedAddress
+                  : breakdownLocation.accuracy > 0
+                    ? `Accuracy: ~${Math.round(breakdownLocation.accuracy)} meters`
+                    : "Pinned via map"}
+              </Text>
+              <Text style={styles.gpsCoordsText}>
+                {[
+                  `${breakdownLocation.latitude.toFixed(6)}, ${breakdownLocation.longitude.toFixed(6)}`,
+                  breakdownLocation.accuracy > 0
+                    ? `±${Math.round(breakdownLocation.accuracy)}m`
+                    : "Manual pin",
+                ].join(" • ")}
+              </Text>
+            </View>
+          )}
+
+          {locationError && (
+            <View style={styles.errorBanner}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={16}
+                color={COLORS.danger}
+              />
+              <Text style={styles.errorBannerText}>{locationError}</Text>
+            </View>
+          )}
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.mapFilterRow}
+          >
+            {SOS_FILTER_CHIPS.map((chip) => {
+              const active = sosFilter === chip.id;
+              return (
+                <TouchableOpacity
+                  key={chip.id}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    setSosFilter(chip.id);
+                    if (chip.id !== "towing") setTowingOnly(false);
+                    setShowAllMechanics(false);
+                  }}
+                  style={[
+                    styles.mapFilterChip,
+                    active && styles.mapFilterChipActive,
+                  ]}
+                >
+                  <Ionicons
+                    name={chip.icon}
+                    size={13}
+                    color={active ? COLORS.primary : COLORS.accentPurple}
+                  />
+                  <Text
+                    style={[
+                      styles.mapFilterChipText,
+                      active && styles.mapFilterChipTextActive,
+                    ]}
+                  >
+                    {chip.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+
         {(activePresetLabel || towingOnly) && (
           <View style={styles.presetBanner}>
             <View style={styles.presetBannerLeft}>
@@ -899,6 +1234,7 @@ export default function ConsultsScreen() {
               style={styles.presetClearBtn}
               onPress={() => {
                 setTowingOnly(false);
+                setSosFilter("all");
                 setActivePresetLabel(null);
               }}
             >
@@ -924,7 +1260,16 @@ export default function ConsultsScreen() {
 
               <TouchableOpacity
                 accessibilityRole="button"
-                onPress={() => void loadMechanics()}
+                onPress={() =>
+                  void loadMechanics(
+                    breakdownLocation
+                      ? {
+                          latitude: breakdownLocation.latitude,
+                          longitude: breakdownLocation.longitude,
+                        }
+                      : null,
+                  )
+                }
                 style={styles.retryButton}
                 activeOpacity={0.85}
               >
@@ -932,160 +1277,225 @@ export default function ConsultsScreen() {
                 <Text style={styles.retryButtonText}>Tap to Retry</Text>
               </TouchableOpacity>
             </View>
-          ) : mechanics.length === 0 ? (
+          ) : displayedMechanics.length === 0 ? (
             <View style={styles.stateCard}>
               <Ionicons
                 name="construct-outline"
                 size={34}
                 color={COLORS.textMuted}
               />
-              <Text style={styles.stateTitle}>No available mechanics</Text>
-              <Text style={styles.stateSubtitle}>
-                No mechanics are currently online. Try again in a moment.
+              <Text style={styles.stateTitle}>
+                {sosFilter !== "all"
+                  ? "No matching mechanics nearby"
+                  : "No available mechanics"}
               </Text>
+              <Text style={styles.stateSubtitle}>
+                {sosFilter !== "all"
+                  ? "Switch back to All Nearby to view all online mechanics."
+                  : "No mechanics are currently online. Try again in a moment."}
+              </Text>
+
+              {sosFilter !== "all" && (
+                <TouchableOpacity
+                  onPress={() => {
+                    setSosFilter("all");
+                    setTowingOnly(false);
+                  }}
+                  style={styles.retryButton}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.retryButtonText}>Show All Nearby</Text>
+                </TouchableOpacity>
+              )}
             </View>
           ) : (
-            displayedMechanics.map((mechanic) => {
-              const selected = selectedMechanicId === mechanic.id;
-              const fee = Number(mechanic.diagnostic_fee_base);
+            <>
+              {visibleMechanics.map((mechanic, index) => {
+                const selected = selectedMechanicId === mechanic.id;
+                const fee = Number(mechanic.diagnostic_fee_base);
+                const distKm = getMechanicDistanceKm(mechanic);
+                const isNearest = index === 0 && distKm !== null;
 
-              return (
-                <TouchableOpacity
-                  key={mechanic.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  activeOpacity={0.85}
-                  onPress={() => setSelectedMechanicId(mechanic.id)}
-                  style={[
-                    styles.mechanicCard,
-                    selected && styles.selectCardSelected,
-                  ]}
-                >
-                  <View style={styles.mechanicTopRow}>
-                    <View style={styles.badgeRow}>
-                      <View
-                        style={
-                          mechanic.is_verified
-                            ? styles.verifiedBadge
-                            : styles.unverifiedBadge
-                        }
-                      >
-                        <Text
+                return (
+                  <TouchableOpacity
+                    key={mechanic.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    activeOpacity={0.85}
+                    onPress={() => setSelectedMechanicId(mechanic.id)}
+                    style={[
+                      styles.mechanicCard,
+                      selected && styles.selectCardSelected,
+                    ]}
+                  >
+                    <View style={styles.mechanicTopRow}>
+                      <View style={styles.badgeRow}>
+                        {isNearest && (
+                          <View style={styles.nearestBadge}>
+                            <Text style={styles.nearestBadgeText}>NEAREST</Text>
+                          </View>
+                        )}
+
+                        {distKm !== null && (
+                          <View style={styles.distanceBadge}>
+                            <Ionicons
+                              name="navigate-outline"
+                              size={11}
+                              color={COLORS.accentPurple}
+                            />
+                            <Text style={styles.distanceBadgeText}>
+                              {formatDistance(distKm)}
+                            </Text>
+                          </View>
+                        )}
+
+                        <View
                           style={
                             mechanic.is_verified
-                              ? styles.verifiedBadgeText
-                              : styles.unverifiedBadgeText
+                              ? styles.verifiedBadge
+                              : styles.unverifiedBadge
                           }
                         >
-                          {mechanic.is_verified ? "✓ Verified" : "Unverified"}
-                        </Text>
+                          <Text
+                            style={
+                              mechanic.is_verified
+                                ? styles.verifiedBadgeText
+                                : styles.unverifiedBadgeText
+                            }
+                          >
+                            {mechanic.is_verified ? "✓ Verified" : "Unverified"}
+                          </Text>
+                        </View>
+
+                        {mechanic.is_24_7 && (
+                          <View style={styles.softBadge}>
+                            <Text style={styles.softBadgeText}>24/7</Text>
+                          </View>
+                        )}
+                        {Boolean(mechanic.offers_vulcanizing) && (
+                          <View style={styles.mainBadge}>
+                            <Text style={styles.mainBadgeText}>
+                              VULCANIZING
+                            </Text>
+                          </View>
+                        )}
+                        {mechanic.offers_towing && (
+                          <View style={styles.mainBadge}>
+                            <Text style={styles.mainBadgeText}>TOWING</Text>
+                          </View>
+                        )}
                       </View>
 
-                      {mechanic.is_24_7 && (
-                        <View style={styles.softBadge}>
-                          <Text style={styles.softBadgeText}>24/7</Text>
-                        </View>
-                      )}
-                      {Boolean(mechanic.offers_vulcanizing) && (
-                        <View style={styles.mainBadge}>
-                          <Text style={styles.mainBadgeText}>VULCANIZING</Text>
-                        </View>
-                      )}
-                      {mechanic.offers_towing && (
-                        <View style={styles.mainBadge}>
-                          <Text style={styles.mainBadgeText}>TOWING</Text>
-                        </View>
-                      )}
-                    </View>
-
-                    <View
-                      style={[
-                        styles.selectionIndicator,
-                        selected && styles.selectedIndicator,
-                      ]}
-                    >
-                      {selected && (
-                        <Ionicons
-                          name="checkmark"
-                          size={14}
-                          color={COLORS.primary}
-                        />
-                      )}
-                    </View>
-                  </View>
-
-                  <Text style={styles.cardTitle}>{mechanic.name}</Text>
-
-                  <Text style={styles.cardAccentLine}>
-                    {mechanic.shop_name || "Independent mechanic"}
-                  </Text>
-
-                  <Text style={styles.cardMetaText}>
-                    Specialty: {mechanic.specialization || "General repairs"}
-                  </Text>
-                  {(() => {
-                    const numericRating = Number(mechanic.rating ?? 0);
-                    const hasScore =
-                      Number.isFinite(numericRating) && numericRating > 0;
-                    const count = Number(mechanic.reviews_count ?? 0);
-
-                    return (
-                      <View style={styles.ratingRow}>
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          style={styles.ratingPill}
-                          onPress={(event) => {
-                            event.stopPropagation();
-                            setReviewMechanic(mechanic);
-                          }}
-                        >
+                      <View
+                        style={[
+                          styles.selectionIndicator,
+                          selected && styles.selectedIndicator,
+                        ]}
+                      >
+                        {selected && (
                           <Ionicons
-                            name="star"
-                            size={13}
+                            name="checkmark"
+                            size={14}
                             color={COLORS.primary}
                           />
-                          <Text style={styles.ratingScore}>
-                            {hasScore ? numericRating.toFixed(1) : "New"}
-                          </Text>
-                          <Text style={styles.ratingCount}>
-                            {count === 1
-                              ? "(1 review)"
-                              : count > 1
-                                ? `(${count} reviews)`
-                                : "(No reviews yet)"}
-                          </Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                          activeOpacity={0.8}
-                          style={styles.ratingCtaRow}
-                          onPress={(event) => {
-                            event.stopPropagation();
-                            setReviewMechanic(mechanic);
-                          }}
-                        >
-                          <Text style={styles.ratingCtaText}>Read reviews</Text>
-                          <Ionicons
-                            name="chevron-forward"
-                            size={13}
-                            color={COLORS.accentPurple}
-                          />
-                        </TouchableOpacity>
+                        )}
                       </View>
-                    );
-                  })()}
+                    </View>
 
-                  <View style={styles.mechanicFooterRow}>
-                    <Text style={styles.feeLabel}>Diagnostic Fee</Text>
-                    <Text style={styles.feeValue}>
-                      {Number.isFinite(fee)
-                        ? `₱${fee.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                        : "TBD"}
+                    <Text style={styles.cardTitle}>{mechanic.name}</Text>
+
+                    <Text style={styles.cardAccentLine}>
+                      {mechanic.shop_name || "Independent mechanic"}
                     </Text>
-                  </View>
+
+                    <Text style={styles.cardMetaText}>
+                      Specialty: {mechanic.specialization || "General repairs"}
+                    </Text>
+                    {(() => {
+                      const numericRating = Number(mechanic.rating ?? 0);
+                      const hasScore =
+                        Number.isFinite(numericRating) && numericRating > 0;
+                      const count = Number(mechanic.reviews_count ?? 0);
+
+                      return (
+                        <View style={styles.ratingRow}>
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            style={styles.ratingPill}
+                            onPress={(event) => {
+                              event.stopPropagation();
+                              setReviewMechanic(mechanic);
+                            }}
+                          >
+                            <Ionicons
+                              name="star"
+                              size={13}
+                              color={COLORS.primary}
+                            />
+                            <Text style={styles.ratingScore}>
+                              {hasScore ? numericRating.toFixed(1) : "New"}
+                            </Text>
+                            <Text style={styles.ratingCount}>
+                              {count === 1
+                                ? "(1 review)"
+                                : count > 1
+                                  ? `(${count} reviews)`
+                                  : "(No reviews yet)"}
+                            </Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            style={styles.ratingCtaRow}
+                            onPress={(event) => {
+                              event.stopPropagation();
+                              setReviewMechanic(mechanic);
+                            }}
+                          >
+                            <Text style={styles.ratingCtaText}>
+                              Read reviews
+                            </Text>
+                            <Ionicons
+                              name="chevron-forward"
+                              size={13}
+                              color={COLORS.accentPurple}
+                            />
+                          </TouchableOpacity>
+                        </View>
+                      );
+                    })()}
+
+                    <View style={styles.mechanicFooterRow}>
+                      <Text style={styles.feeLabel}>Diagnostic Fee</Text>
+                      <Text style={styles.feeValue}>
+                        {Number.isFinite(fee)
+                          ? `₱${fee.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                          : "TBD"}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+
+              {displayedMechanics.length > VISIBLE_MECHANIC_LIMIT && (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => setShowAllMechanics((prev) => !prev)}
+                  style={styles.showMoreMechanicsBtn}
+                >
+                  <Text style={styles.showMoreMechanicsText}>
+                    {showAllMechanics
+                      ? "Show Top 5 Closest Only"
+                      : `Show ${displayedMechanics.length - VISIBLE_MECHANIC_LIMIT} More Nearby Mechanics`}
+                  </Text>
+                  <Ionicons
+                    name={showAllMechanics ? "chevron-up" : "chevron-down"}
+                    size={16}
+                    color={COLORS.accentPurple}
+                  />
                 </TouchableOpacity>
-              );
-            })
+              )}
+            </>
           )}
         </View>
 
@@ -1204,75 +1614,20 @@ export default function ConsultsScreen() {
           </View>
         </View>
 
-        {/* STEP 4: Breakdown Location */}
+        {/* STEP 4: Landmark & Roadside Notes */}
         <View style={styles.sectionHeader}>
           <View style={styles.sectionHeaderText}>
             <Text style={styles.sectionEyebrow}>STEP 04</Text>
-            <Text style={styles.sectionTitle}>Breakdown Location</Text>
+            <Text style={styles.sectionTitle}>Landmark &amp; Notes</Text>
             <Text style={styles.sectionDescription}>
-              Capture your GPS pin or tap the map so your mechanic can find you.
+              {breakdownLocation
+                ? "Optional: add a nearby landmark or note to help your mechanic spot you faster."
+                : "GPS pin not set—describe a nearby landmark or your exact roadside location."}
             </Text>
           </View>
         </View>
 
         <View style={styles.formCard}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            disabled={isCapturingLocation}
-            onPress={handleCaptureLocation}
-            activeOpacity={0.85}
-            style={[
-              styles.gpsButton,
-              isCapturingLocation && styles.btnDisabled,
-            ]}
-          >
-            {isCapturingLocation ? (
-              <>
-                <ActivityIndicator size="small" color={COLORS.primary} />
-                <Text style={styles.gpsButtonText}>Capturing GPS...</Text>
-              </>
-            ) : (
-              <>
-                <Ionicons
-                  name="locate-outline"
-                  size={18}
-                  color={COLORS.primary}
-                />
-                <Text style={styles.gpsButtonText}>
-                  {breakdownLocation
-                    ? "Refresh GPS Location"
-                    : "Capture GPS Location"}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-
-          {/* Interactive Breakdown Pin Map */}
-          <View style={styles.mapContainer}>
-            <RiderBuddyMap
-              center={breakdownMapCenter}
-              zoom={15}
-              height={215}
-              markers={breakdownMarkers}
-              routeCoordinates={routeResult?.coordinates ?? []}
-              routeBadge={routeBadge}
-              onMapPress={handleMapPinAdjust}
-            />
-          </View>
-
-          <View style={styles.mapHintBar}>
-            <Ionicons
-              name="pin-outline"
-              size={14}
-              color={COLORS.accentPurple}
-            />
-            <Text style={styles.mapHintText}>
-              {breakdownLocation
-                ? "Tap anywhere on the map to fine-tune your breakdown pin."
-                : "Tap Capture GPS Location above or tap directly on the map to drop your SOS pin."}
-            </Text>
-          </View>
-
           {breakdownLocation && (
             <View style={styles.gpsSuccessBox}>
               <View style={styles.gpsSuccessHeader}>
@@ -1283,67 +1638,28 @@ export default function ConsultsScreen() {
                     color={COLORS.success}
                   />
                   <Text style={styles.gpsSuccessBadge}>
-                    SOS PIN LOCKED ON MAP
+                    GPS PIN READY FROM MAP
                   </Text>
                 </View>
-
-                <TouchableOpacity
-                  onPress={() => setBreakdownLocation(null)}
-                  hitSlop={8}
-                >
-                  <Text style={styles.gpsClearText}>Clear pin</Text>
-                </TouchableOpacity>
               </View>
 
               <Text style={styles.gpsSuccessText}>
-                {breakdownLocation.formattedAddress
-                  ? breakdownLocation.formattedAddress
-                  : breakdownLocation.accuracy > 0
-                    ? `Accuracy: ~${Math.round(breakdownLocation.accuracy)} meters`
-                    : "Pinned via map"}
-              </Text>
-              <Text style={styles.gpsCoordsText}>
-                {[
-                  `${breakdownLocation.latitude.toFixed(6)}, ${breakdownLocation.longitude.toFixed(6)}`,
-                  breakdownLocation.accuracy > 0
-                    ? `±${Math.round(breakdownLocation.accuracy)}m`
-                    : "Manual pin",
-                ].join(" • ")}
+                {breakdownLocation.formattedAddress ||
+                  `${breakdownLocation.latitude.toFixed(6)}, ${breakdownLocation.longitude.toFixed(6)}`}
               </Text>
             </View>
           )}
-
-          {locationError && (
-            <View style={styles.errorBanner}>
-              <Ionicons
-                name="alert-circle-outline"
-                size={16}
-                color={COLORS.danger}
-              />
-              <Text style={styles.errorBannerText}>{locationError}</Text>
-            </View>
-          )}
-
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OR DESCRIBE LANDMARK</Text>
-            <View style={styles.dividerLine} />
-          </View>
 
           <Text style={styles.manualLocationLabel}>
-            GPS unavailable? Describe a nearby landmark or your exact roadside
-            location.
+            {breakdownLocation
+              ? "Add a nearby landmark or curbside hint (optional)"
+              : "Describe a nearby landmark or exact roadside location"}
           </Text>
 
           <TextInput
             value={manualLocationName}
-            onChangeText={(text) => {
-              setManualLocationName(text);
-              if (text.trim().length > 0) {
-                setBreakdownLocation(null);
-              }
-            }}
-            placeholder="Example: Near SM City CDO main entrance"
+            onChangeText={setManualLocationName}
+            placeholder="Example: In front of SM City CDO main entrance, beside the waiting shed"
             placeholderTextColor={COLORS.textMuted}
             multiline
             maxLength={255}

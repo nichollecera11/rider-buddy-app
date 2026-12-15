@@ -12,9 +12,12 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { openMarketplaceConversation } from "../../api/chat";
 import { createPartOrder, fetchPartById } from "../../api/marketplace";
 import { fetchMotorcycles } from "../../api/motorcycles";
 import { COLORS } from "../../constants/theme";
+import { useAuth } from "../../context/AuthContext";
+import { useChat } from "../../context/ChatContext";
 import { partDetailStyles } from "../../styles/partDetail.styles";
 import { FulfillmentType, MarketplacePart } from "../../types/marketplace";
 import { Motorcycle } from "../../types/motorcycle";
@@ -22,6 +25,8 @@ import { Motorcycle } from "../../types/motorcycle";
 export default function PartDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string; motorcycleId?: string }>();
+  const { user } = useAuth();
+  const { conversations, refreshInbox } = useChat();
 
   const [part, setPart] = useState<MarketplacePart | null>(null);
   const [motorcycles, setMotorcycles] = useState<Motorcycle[]>([]);
@@ -30,6 +35,7 @@ export default function PartDetailScreen() {
   );
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [openingChat, setOpeningChat] = useState(false);
 
   const [quantity, setQuantity] = useState(1);
   const [fulfillmentType, setFulfillmentType] =
@@ -79,6 +85,40 @@ export default function PartDetailScreen() {
     };
   }, [params.id, params.motorcycleId, router]);
 
+  const isOwnListing =
+    Boolean(user?.id) &&
+    Boolean(part?.seller_info?.user_id) &&
+    part?.seller_info?.user_id === user?.id;
+
+  const marketplaceThread = conversations.find(
+    (c) =>
+      c.type === "marketplace" &&
+      c.part_id === part?.id &&
+      c.seller_id === (part?.seller_info?.id ?? part?.seller_id),
+  );
+  const sellerChatUnread = marketplaceThread?.unread_count ?? 0;
+
+  const handleChatWithSeller = async () => {
+    if (!part || openingChat) return;
+    try {
+      setOpeningChat(true);
+      const convo = await openMarketplaceConversation({
+        part_id: part.id,
+        seller_id: part.seller_info?.id ?? part.seller_id,
+      });
+      void refreshInbox();
+      router.push(`/chat/${convo.id}` as any);
+    } catch (err: any) {
+      Alert.alert(
+        "Chat Unavailable",
+        err?.response?.data?.message ||
+          "Could not start a chat with this seller right now.",
+      );
+    } finally {
+      setOpeningChat(false);
+    }
+  };
+
   const handlePlaceOrder = async () => {
     if (!part || !part.in_stock) return;
 
@@ -111,7 +151,7 @@ export default function PartDetailScreen() {
     }
   };
 
-  const unitPrice = part?.price.raw ?? 0;
+  const unitPrice = part?.price?.raw ?? 0;
   const totalAmount = unitPrice * quantity;
   const formattedTotal = `₱${totalAmount.toLocaleString("en-PH", {
     minimumFractionDigits: 2,
@@ -281,6 +321,46 @@ export default function PartDetailScreen() {
                       {part.seller_info.location}
                     </Text>
                   </View>
+                  {!isOwnListing && part.seller_info ? (
+                    <TouchableOpacity
+                      style={[
+                        partDetailStyles.chatSellerBtn,
+                        openingChat && partDetailStyles.chatSellerBtnDisabled,
+                      ]}
+                      onPress={handleChatWithSeller}
+                      disabled={openingChat}
+                      activeOpacity={0.85}
+                    >
+                      {openingChat ? (
+                        <ActivityIndicator
+                          size="small"
+                          color={COLORS.primary}
+                        />
+                      ) : (
+                        <>
+                          <Ionicons
+                            name="chatbubble-ellipses-outline"
+                            size={15}
+                            color={COLORS.primary}
+                          />
+                          <Text style={partDetailStyles.chatSellerBtnText}>
+                            Chat
+                          </Text>
+                          {sellerChatUnread > 0 ? (
+                            <View style={partDetailStyles.chatSellerBadge}>
+                              <Text
+                                style={partDetailStyles.chatSellerBadgeText}
+                              >
+                                {sellerChatUnread > 99
+                                  ? "99+"
+                                  : sellerChatUnread}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  ) : null}
                   {part.seller_info.is_verified && (
                     <Ionicons
                       name="shield-checkmark"

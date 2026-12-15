@@ -662,4 +662,65 @@ export const styles = StyleSheet.create({
   modalKeyboardWrap: {
     width: "100%",
   },
+
+  chatActionCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: COLORS.darkBg,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.accentPurple,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 14,
+    marginBottom: 14,
+    gap: 12,
+  },
+  chatActionLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    gap: 12,
+  },
+  chatActionIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.full,
+    backgroundColor: "rgba(255, 214, 41, 0.16)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chatActionTextWrap: {
+    flex: 1,
+  },
+  chatActionTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 14,
+    color: COLORS.textLight,
+  },
+  chatActionSub: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: "#CFC7D8",
+    marginTop: 2,
+  },
+  chatActionRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  chatUnreadPill: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    backgroundColor: COLORS.danger,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chatUnreadPillText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 11,
+    color: COLORS.textLight,
+  },
 });

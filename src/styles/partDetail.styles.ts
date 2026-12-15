@@ -392,4 +392,35 @@ export const partDetailStyles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.primary,
   },
+  chatSellerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: COLORS.darkBg,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: RADIUS.full,
+  },
+  chatSellerBtnDisabled: {
+    opacity: 0.6,
+  },
+  chatSellerBtnText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 12,
+    color: COLORS.primary,
+  },
+  chatSellerBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 5,
+    backgroundColor: COLORS.danger,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chatSellerBadgeText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
+    color: COLORS.textLight,
+  },
 });

@@ -22,7 +22,13 @@ export const RIDER_DRAWER_GROUPS: DrawerNavGroup[] = [
       {
         label: "Service Requests",
         icon: "receipt-outline",
-        route: "/(tabs)/requests",
+        route: "/requests",
+      },
+      {
+        label: "Messages",
+        icon: "chatbubbles-outline",
+        route: "/chat",
+        badgeKey: "chat",
       },
       {
         label: "Parts & Gear Shop",

@@ -18,14 +18,16 @@ import {
 
 import { ltoApi } from "../api/lto";
 import { COLORS } from "../constants/theme";
+import { aiScanStyles } from "../styles/ltoAiScan.styles";
 import { ltoStyles as styles } from "../styles/ltoVault.styles";
 import type {
   LtoComplianceRecord,
+  LtoConfidenceLevel,
   LtoDocSlot,
+  LtoScanFieldKey,
   LtoUploadFile,
 } from "../types/lto";
 import type { Motorcycle } from "../types/motorcycle";
-import { storage } from "../utils/storage";
 
 interface LtoVaultCardProps {
   motorcycle: Motorcycle;
@@ -33,6 +35,11 @@ interface LtoVaultCardProps {
   record: LtoComplianceRecord | null;
   onSubmitted: (record: LtoComplianceRecord) => void;
 }
+
+type SlotScanFeedback =
+  | { kind: "success"; message: string; warnings: string[] }
+  | { kind: "rejected"; tag: string; message: string }
+  | { kind: "fallback"; message: string };
 
 const getDefaultNextYearDate = (): string => {
   const next = new Date();
@@ -42,6 +49,7 @@ const getDefaultNextYearDate = (): string => {
   const d = String(next.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 };
+
 const getTodayDate = (): string => {
   const now = new Date();
   const y = now.getFullYear();
@@ -94,6 +102,12 @@ const toUploadFile = (
   };
 };
 
+const rejectionTagLabel = (code?: string | null): string => {
+  if (code === "DOCUMENT_BLURRY") return "BLURRY PHOTO";
+  if (code === "WRONG_DOCUMENT_SLOT") return "WRONG SLOT";
+  return "INVALID DOC";
+};
+
 export default function LtoVaultCard({
   motorcycle,
   isArchived,
@@ -116,15 +130,25 @@ export default function LtoVaultCard({
   const [ltoFieldOffice, setLtoFieldOffice] = useState("");
   const [orFile, setOrFile] = useState<LtoUploadFile | null>(null);
 
+  // AI Vision OCR state
+  const [scanningSlot, setScanningSlot] = useState<LtoDocSlot | null>(null);
+  const [slotFeedback, setSlotFeedback] = useState<
+    Partial<Record<LtoDocSlot, SlotScanFeedback>>
+  >({});
+  const [fieldConfidence, setFieldConfidence] = useState<
+    Partial<Record<LtoScanFieldKey, LtoConfidenceLevel>>
+  >({});
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
   // Private CR & OR image viewer state
+  // Private CR & OR image viewer state
   const [viewerVisible, setViewerVisible] = useState(false);
   const [viewerDoc, setViewerDoc] = useState<LtoDocSlot>("cr");
-  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [viewerImageUri, setViewerImageUri] = useState<string | null>(null);
+  const [viewerError, setViewerError] = useState("");
   const [imageLoading, setImageLoading] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
 
   const openUploadModal = () => {
     setMvFileNumber(record?.mv_file_number || "");
@@ -142,27 +166,176 @@ export default function LtoVaultCard({
     setLtoFieldOffice(record?.lto_field_office || "");
     setCrFile(null);
     setOrFile(null);
+    setScanningSlot(null);
+    setSlotFeedback({});
+    setFieldConfidence({});
     setErrorMsg("");
     setUploadVisible(true);
   };
 
-  const openViewerModal = async (doc: LtoDocSlot = "cr") => {
-    const token = await storage.getToken();
-    setAuthToken(token);
+  const loadViewerDocument = async (doc: LtoDocSlot) => {
+    if (!record) return;
     setViewerDoc(doc);
-    setImageFailed(false);
+    setViewerImageUri(null);
+    setViewerError("");
     setImageLoading(true);
+
+    try {
+      const dataUri = await ltoApi.fetchDocumentDataUri(record.id, doc);
+      setViewerImageUri(dataUri);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      setViewerError(
+        status === 404
+          ? `No ${doc.toUpperCase()} image found for this record.`
+          : "Unable to load private document image.",
+      );
+    } finally {
+      setImageLoading(false);
+    }
+  };
+
+  const openViewerModal = async (doc: LtoDocSlot = "cr") => {
     setViewerVisible(true);
+    await loadViewerDocument(doc);
   };
 
   const switchViewerDoc = (doc: LtoDocSlot) => {
-    if (doc === viewerDoc) return;
-    setViewerDoc(doc);
-    setImageFailed(false);
-    setImageLoading(true);
+    if (doc === viewerDoc && (viewerImageUri || imageLoading)) return;
+    void loadViewerDocument(doc);
+  };
+
+  const markFieldReviewed = (key: LtoScanFieldKey) => {
+    setFieldConfidence((prev) => {
+      if (!prev[key] || prev[key] === "high") return prev;
+      return { ...prev, [key]: "high" };
+    });
+  };
+
+  const fieldNeedsReview = (key: LtoScanFieldKey): boolean => {
+    const level = fieldConfidence[key];
+    return level === "medium" || level === "low";
+  };
+
+  const scanAndAttach = async (slot: LtoDocSlot, file: LtoUploadFile) => {
+    setScanningSlot(slot);
+    setErrorMsg("");
+    setSlotFeedback((prev) => {
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+
+    try {
+      const res = await ltoApi.scanDocument(slot, file);
+      const scan = res.data;
+
+      if (slot === "cr") {
+        setCrFile(file);
+      } else {
+        setOrFile(file);
+      }
+
+      const nextConfidence: Partial<
+        Record<LtoScanFieldKey, LtoConfidenceLevel>
+      > = {};
+      let filledCount = 0;
+
+      const applyField = (
+        key: LtoScanFieldKey,
+        setter: (value: string) => void,
+        onlyIfEmpty = false,
+        currentValue = "",
+      ) => {
+        const extracted = scan.fields[key];
+        if (!extracted) return;
+        if (onlyIfEmpty && currentValue.trim() !== "") return;
+        setter(extracted);
+        nextConfidence[key] = scan.confidence[key] ?? "medium";
+        filledCount += 1;
+      };
+
+      if (slot === "cr") {
+        applyField("mv_file_number", setMvFileNumber);
+        applyField("cr_number", setCrNumber);
+        applyField("plate_number", setPlateNumber);
+        applyField("engine_number", setEngineNumber);
+        applyField("chassis_number", setChassisNumber);
+        applyField("lto_field_office", setLtoFieldOffice, true, ltoFieldOffice);
+      } else {
+        applyField("or_number", setOrNumber);
+        applyField("or_date", setOrDate);
+        applyField("registration_expiry", setExpiryDate);
+        applyField("lto_field_office", setLtoFieldOffice);
+        applyField("plate_number", setPlateNumber, true, plateNumber);
+        applyField("mv_file_number", setMvFileNumber, true, mvFileNumber);
+      }
+
+      setFieldConfidence((prev) => ({ ...prev, ...nextConfidence }));
+      setSlotFeedback((prev) => ({
+        ...prev,
+        [slot]: {
+          kind: "success",
+          message:
+            filledCount > 0
+              ? `AI verified photo clarity and auto-filled ${filledCount} ${filledCount === 1 ? "field" : "fields"}. Please double-check any amber boxes.`
+              : "AI verified your document photo. Please verify the fields below.",
+          warnings: scan.warnings ?? [],
+        },
+      }));
+    } catch (err: any) {
+      const status: number | undefined = err?.response?.status;
+      const body = err?.response?.data;
+
+      if (status === 422 && body?.data?.accepted === false) {
+        // Reject blurry, unreadable, or wrong-slot photo cleanly
+        if (slot === "cr") {
+          setCrFile(null);
+        } else {
+          setOrFile(null);
+        }
+        setSlotFeedback((prev) => ({
+          ...prev,
+          [slot]: {
+            kind: "rejected",
+            tag: rejectionTagLabel(body?.code ?? body?.data?.rejection_code),
+            message:
+              body?.message ||
+              body?.data?.rejection_reason ||
+              "Photo is too blurry or does not match this slot. Please retake a clear photo.",
+          },
+        }));
+        return;
+      }
+
+      // Non-rejection failure (rate limit, AI timeout, offline): attach photo & allow manual entry
+      if (slot === "cr") {
+        setCrFile(file);
+      } else {
+        setOrFile(file);
+      }
+
+      const fallbackMsg =
+        status === 429
+          ? "AI scan limit reached for this hour. Your photo is attached — please enter details manually."
+          : body?.message ||
+            "AI auto-fill is temporarily unavailable. Your photo is attached — you can type details manually.";
+
+      setSlotFeedback((prev) => ({
+        ...prev,
+        [slot]: {
+          kind: "fallback",
+          message: fallbackMsg,
+        },
+      }));
+    } finally {
+      setScanningSlot(null);
+    }
   };
 
   const pickImage = async (slot: LtoDocSlot, source: "camera" | "gallery") => {
+    if (scanningSlot !== null) return;
+
     const permission =
       source === "camera"
         ? await ImagePicker.requestCameraPermissionsAsync()
@@ -181,13 +354,13 @@ export default function LtoVaultCard({
         ? await ImagePicker.launchCameraAsync({
             mediaTypes: ["images"],
             allowsEditing: false,
-            quality: 0.72,
+            quality: 0.8,
             exif: false,
           })
         : await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ["images"],
             allowsEditing: false,
-            quality: 0.75,
+            quality: 0.8,
           });
 
     if (!result.canceled && result.assets?.[0]) {
@@ -196,20 +369,22 @@ export default function LtoVaultCard({
         (asset.width && asset.width < 400) ||
         (asset.height && asset.height < 300)
       ) {
-        Alert.alert(
-          "Photo Too Blurry / Small",
-          "Please take a clearer, closer photo so all LTO numbers are readable.",
-        );
+        if (slot === "cr") setCrFile(null);
+        else setOrFile(null);
+        setSlotFeedback((prev) => ({
+          ...prev,
+          [slot]: {
+            kind: "rejected",
+            tag: "LOW RES",
+            message:
+              "Photo resolution is too small to read LTO numbers. Move closer and retake in brighter light.",
+          },
+        }));
         return;
       }
 
       const picked = toUploadFile(asset, slot);
-      if (slot === "cr") {
-        setCrFile(picked);
-      } else {
-        setOrFile(picked);
-      }
-      setErrorMsg("");
+      await scanAndAttach(slot, picked);
     }
   };
 
@@ -249,14 +424,14 @@ export default function LtoVaultCard({
 
     if (!crFile) {
       setErrorMsg(
-        "Please capture or select your Certificate of Registration (CR) photo.",
+        "Please scan or attach a clear Certificate of Registration (CR) photo.",
       );
       return;
     }
 
     if (!orFile) {
       setErrorMsg(
-        "Please capture or select your latest Official Receipt (OR) photo.",
+        "Please scan or attach a clear latest Official Receipt (OR) photo.",
       );
       return;
     }
@@ -297,6 +472,89 @@ export default function LtoVaultCard({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const renderFieldLabel = (label: string, key: LtoScanFieldKey) => {
+    const needsReview = fieldNeedsReview(key);
+    return (
+      <View style={aiScanStyles.labelRow}>
+        <Text style={[styles.label, aiScanStyles.labelNoMargin]}>{label}</Text>
+        {needsReview ? (
+          <View style={aiScanStyles.reviewPill}>
+            <Ionicons
+              name="alert-circle-outline"
+              size={11}
+              color={COLORS.warning}
+            />
+            <Text style={aiScanStyles.reviewPillText}>Check</Text>
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+
+  const renderSlotFeedback = (slot: LtoDocSlot) => {
+    if (scanningSlot === slot) {
+      return (
+        <View style={aiScanStyles.scanningBox}>
+          <ActivityIndicator size="small" color={COLORS.accentPurple} />
+          <View style={aiScanStyles.scanningTextWrap}>
+            <Text style={aiScanStyles.scanningTitle}>
+              AI Inspecting {slot.toUpperCase()} Clarity & Reading Fields...
+            </Text>
+            <Text style={aiScanStyles.scanningSub}>
+              Checking for blur, glare, and auto-filling your form
+            </Text>
+          </View>
+        </View>
+      );
+    }
+
+    const fb = slotFeedback[slot];
+    if (!fb) return null;
+
+    if (fb.kind === "rejected") {
+      return (
+        <View style={aiScanStyles.rejectedBanner}>
+          <View style={aiScanStyles.bannerTopRow}>
+            <Ionicons name="close-circle" size={16} color={COLORS.danger} />
+            <Text style={aiScanStyles.rejectedTitle}>
+              AI Quality Check Failed
+            </Text>
+            <View style={aiScanStyles.rejectedTag}>
+              <Text style={aiScanStyles.rejectedTagText}>{fb.tag}</Text>
+            </View>
+          </View>
+          <Text style={aiScanStyles.rejectedBody}>{fb.message}</Text>
+        </View>
+      );
+    }
+
+    if (fb.kind === "success") {
+      return (
+        <View style={aiScanStyles.successBanner}>
+          <View style={aiScanStyles.bannerTopRow}>
+            <Ionicons name="sparkles" size={15} color={COLORS.success} />
+            <Text style={aiScanStyles.successTitle}>
+              AI Auto-Filled — Review Below
+            </Text>
+          </View>
+          <Text style={aiScanStyles.successBody}>{fb.message}</Text>
+          {fb.warnings.map((w, idx) => (
+            <Text key={idx} style={aiScanStyles.warningNote}>
+              • {w}
+            </Text>
+          ))}
+        </View>
+      );
+    }
+
+    return (
+      <View style={aiScanStyles.fallbackBanner}>
+        <Ionicons name="information-circle" size={16} color={COLORS.warning} />
+        <Text style={aiScanStyles.fallbackText}>{fb.message}</Text>
+      </View>
+    );
   };
 
   const daysRemaining = getDaysUntilExpiry(record?.registration_expiry);
@@ -486,14 +744,14 @@ export default function LtoVaultCard({
                 activeOpacity={0.85}
               >
                 <Ionicons
-                  name="cloud-upload-outline"
+                  name="sparkles-outline"
                   size={16}
                   color={COLORS.darkBg}
                 />
                 <Text style={styles.primaryBtnText}>
                   {record?.status === "rejected"
                     ? "Resubmit OR/CR"
-                    : "Upload OR/CR"}
+                    : "Scan / Upload OR/CR"}
                 </Text>
               </TouchableOpacity>
             ) : null}
@@ -526,14 +784,14 @@ export default function LtoVaultCard({
 
               <View style={styles.modalHeader}>
                 <View>
-                  <Text style={styles.eyebrow}>PRIVATE VAULT UPLOAD</Text>
+                  <Text style={styles.eyebrow}>AI-ASSISTED VAULT UPLOAD</Text>
                   <Text style={styles.modalTitle}>Submit LTO OR/CR</Text>
                 </View>
 
                 <TouchableOpacity
                   style={styles.closeBtn}
                   onPress={() => setUploadVisible(false)}
-                  disabled={submitting}
+                  disabled={submitting || scanningSlot !== null}
                 >
                   <Ionicons name="close" size={20} color={COLORS.textDark} />
                 </TouchableOpacity>
@@ -544,84 +802,23 @@ export default function LtoVaultCard({
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
+                <Text style={aiScanStyles.aiHelperHint}>
+                  Snap your CR and OR first — Rider Buddy AI checks photo
+                  clarity and auto-fills your registration numbers.
+                </Text>
+
                 {/* SECTION 1: CERTIFICATE OF REGISTRATION (CR) */}
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontWeight: "800",
-                    color: COLORS.accentPurple,
-                    letterSpacing: 0.6,
-                    marginBottom: 8,
-                  }}
-                >
+                <Text style={aiScanStyles.sectionHeader}>
                   1. CERTIFICATE OF REGISTRATION (CR)
                 </Text>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>MV File Number (15-digit) *</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={mvFileNumber}
-                    onChangeText={setMvFileNumber}
-                    placeholder="e.g. 1001-00000123456"
-                    placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="characters"
-                  />
-                </View>
-
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>CR Number *</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={crNumber}
-                    onChangeText={setCrNumber}
-                    placeholder="Top-right CR No. on paper CR"
-                    placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="characters"
-                  />
-                </View>
-
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>Plate Number *</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={plateNumber}
-                    onChangeText={setPlateNumber}
-                    placeholder="e.g. 123 ABC"
-                    placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="characters"
-                  />
-                </View>
-
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>Engine Number *</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={engineNumber}
-                    onChangeText={setEngineNumber}
-                    placeholder="Matches CR Engine No."
-                    placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="characters"
-                  />
-                </View>
-
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>Chassis / VIN Number *</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={chassisNumber}
-                    onChangeText={setChassisNumber}
-                    placeholder="Matches CR Chassis / 17-char VIN"
-                    placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="characters"
-                  />
-                </View>
-
-                <View style={styles.fieldGroup}>
                   <Text style={styles.label}>
-                    Certificate of Registration (CR) Photo *
+                    Scan Certificate of Registration (CR) Photo *
                   </Text>
                   <View style={styles.photoPickerBox}>
+                    {renderSlotFeedback("cr")}
+
                     {crFile ? (
                       <Image
                         source={{ uri: crFile.uri }}
@@ -633,20 +830,22 @@ export default function LtoVaultCard({
                     <View style={styles.pickerBtnRow}>
                       <TouchableOpacity
                         style={styles.cameraBtn}
+                        disabled={scanningSlot !== null}
                         onPress={() => void pickImage("cr", "camera")}
                       >
                         <Ionicons
-                          name="camera-outline"
+                          name="sparkles"
                           size={16}
                           color={COLORS.primary}
                         />
                         <Text style={styles.cameraBtnText}>
-                          {crFile ? "Retake CR" : "Camera (CR)"}
+                          {crFile ? "Rescan CR" : "AI Scan CR"}
                         </Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity
                         style={styles.galleryBtn}
+                        disabled={scanningSlot !== null}
                         onPress={() => void pickImage("cr", "gallery")}
                       >
                         <Ionicons
@@ -660,80 +859,121 @@ export default function LtoVaultCard({
                   </View>
                 </View>
 
-                {/* SECTION 2: OFFICIAL RECEIPT (OR) */}
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontWeight: "800",
-                    color: COLORS.accentPurple,
-                    letterSpacing: 0.6,
-                    marginTop: 8,
-                    marginBottom: 8,
-                  }}
-                >
-                  2. LATEST OFFICIAL RECEIPT (OR)
-                </Text>
-
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>
-                    Official Receipt (OR) Number *
-                  </Text>
+                  {renderFieldLabel(
+                    "MV File Number (15-digit) *",
+                    "mv_file_number",
+                  )}
                   <TextInput
-                    style={styles.input}
-                    value={orNumber}
-                    onChangeText={setOrNumber}
-                    placeholder="e.g. 0472-25000001234"
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("mv_file_number") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={mvFileNumber}
+                    onChangeText={(val) => {
+                      setMvFileNumber(val);
+                      markFieldReviewed("mv_file_number");
+                    }}
+                    placeholder="e.g. 1001-00000123456"
                     placeholderTextColor={COLORS.textMuted}
                     autoCapitalize="characters"
                   />
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>
-                    OR Payment Date (YYYY-MM-DD) *
-                  </Text>
+                  {renderFieldLabel("CR Number *", "cr_number")}
                   <TextInput
-                    style={styles.input}
-                    value={orDate}
-                    onChangeText={setOrDate}
-                    placeholder="2026-12-08"
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("cr_number") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={crNumber}
+                    onChangeText={(val) => {
+                      setCrNumber(val);
+                      markFieldReviewed("cr_number");
+                    }}
+                    placeholder="Top-right CR No. on paper CR"
                     placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="none"
+                    autoCapitalize="characters"
                   />
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>
-                    Valid Until / Registration Expiry (YYYY-MM-DD) *
-                  </Text>
+                  {renderFieldLabel("Plate Number *", "plate_number")}
                   <TextInput
-                    style={styles.input}
-                    value={expiryDate}
-                    onChangeText={setExpiryDate}
-                    placeholder="2027-12-31"
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("plate_number") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={plateNumber}
+                    onChangeText={(val) => {
+                      setPlateNumber(val);
+                      markFieldReviewed("plate_number");
+                    }}
+                    placeholder="e.g. 123 ABC"
                     placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="none"
+                    autoCapitalize="characters"
                   />
                 </View>
 
                 <View style={styles.fieldGroup}>
-                  <Text style={styles.label}>
-                    LTO District / Field Office (Optional)
-                  </Text>
+                  {renderFieldLabel("Engine Number *", "engine_number")}
                   <TextInput
-                    style={styles.input}
-                    value={ltoFieldOffice}
-                    onChangeText={setLtoFieldOffice}
-                    placeholder="e.g. LTO Cagayan de Oro District Office"
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("engine_number") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={engineNumber}
+                    onChangeText={(val) => {
+                      setEngineNumber(val);
+                      markFieldReviewed("engine_number");
+                    }}
+                    placeholder="Matches CR Engine No."
                     placeholderTextColor={COLORS.textMuted}
+                    autoCapitalize="characters"
                   />
                 </View>
 
                 <View style={styles.fieldGroup}>
+                  {renderFieldLabel("Chassis / VIN Number *", "chassis_number")}
+                  <TextInput
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("chassis_number") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={chassisNumber}
+                    onChangeText={(val) => {
+                      setChassisNumber(val);
+                      markFieldReviewed("chassis_number");
+                    }}
+                    placeholder="Matches CR Chassis / 17-char VIN"
+                    placeholderTextColor={COLORS.textMuted}
+                    autoCapitalize="characters"
+                  />
+                </View>
+
+                {/* SECTION 2: OFFICIAL RECEIPT (OR) */}
+                <Text
+                  style={[
+                    aiScanStyles.sectionHeader,
+                    aiScanStyles.sectionHeaderSpaced,
+                  ]}
+                >
+                  2. LATEST OFFICIAL RECEIPT (OR)
+                </Text>
+
+                <View style={styles.fieldGroup}>
                   <Text style={styles.label}>
-                    Latest Official Receipt (OR) Photo / LTMS Copy *
+                    Scan Latest Official Receipt (OR) / LTMS Copy *
                   </Text>
                   <View style={styles.photoPickerBox}>
+                    {renderSlotFeedback("or")}
+
                     {orFile ? (
                       <Image
                         source={{ uri: orFile.uri }}
@@ -745,20 +985,22 @@ export default function LtoVaultCard({
                     <View style={styles.pickerBtnRow}>
                       <TouchableOpacity
                         style={styles.cameraBtn}
+                        disabled={scanningSlot !== null}
                         onPress={() => void pickImage("or", "camera")}
                       >
                         <Ionicons
-                          name="camera-outline"
+                          name="sparkles"
                           size={16}
                           color={COLORS.primary}
                         />
                         <Text style={styles.cameraBtnText}>
-                          {orFile ? "Retake OR" : "Camera (OR)"}
+                          {orFile ? "Rescan OR" : "AI Scan OR"}
                         </Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity
                         style={styles.galleryBtn}
+                        disabled={scanningSlot !== null}
                         onPress={() => void pickImage("or", "gallery")}
                       >
                         <Ionicons
@@ -772,6 +1014,93 @@ export default function LtoVaultCard({
                   </View>
                 </View>
 
+                <View style={styles.fieldGroup}>
+                  {renderFieldLabel(
+                    "Official Receipt (OR) Number *",
+                    "or_number",
+                  )}
+                  <TextInput
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("or_number") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={orNumber}
+                    onChangeText={(val) => {
+                      setOrNumber(val);
+                      markFieldReviewed("or_number");
+                    }}
+                    placeholder="e.g. 0472-25000001234"
+                    placeholderTextColor={COLORS.textMuted}
+                    autoCapitalize="characters"
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  {renderFieldLabel(
+                    "OR Payment Date (YYYY-MM-DD) *",
+                    "or_date",
+                  )}
+                  <TextInput
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("or_date") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={orDate}
+                    onChangeText={(val) => {
+                      setOrDate(val);
+                      markFieldReviewed("or_date");
+                    }}
+                    placeholder="2026-12-08"
+                    placeholderTextColor={COLORS.textMuted}
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  {renderFieldLabel(
+                    "Valid Until / Registration Expiry (YYYY-MM-DD) *",
+                    "registration_expiry",
+                  )}
+                  <TextInput
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("registration_expiry") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={expiryDate}
+                    onChangeText={(val) => {
+                      setExpiryDate(val);
+                      markFieldReviewed("registration_expiry");
+                    }}
+                    placeholder="2027-12-31"
+                    placeholderTextColor={COLORS.textMuted}
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  {renderFieldLabel(
+                    "LTO District / Field Office (Optional)",
+                    "lto_field_office",
+                  )}
+                  <TextInput
+                    style={[
+                      styles.input,
+                      fieldNeedsReview("lto_field_office") &&
+                        aiScanStyles.inputNeedsReview,
+                    ]}
+                    value={ltoFieldOffice}
+                    onChangeText={(val) => {
+                      setLtoFieldOffice(val);
+                      markFieldReviewed("lto_field_office");
+                    }}
+                    placeholder="e.g. LTO Cagayan de Oro District Office"
+                    placeholderTextColor={COLORS.textMuted}
+                  />
+                </View>
+
                 {errorMsg ? (
                   <Text style={styles.errorText}>{errorMsg}</Text>
                 ) : null}
@@ -779,10 +1108,11 @@ export default function LtoVaultCard({
                 <TouchableOpacity
                   style={[
                     styles.submitBtn,
-                    submitting && styles.submitBtnDisabled,
+                    (submitting || scanningSlot !== null) &&
+                      styles.submitBtnDisabled,
                   ]}
                   onPress={() => void handleSubmit()}
-                  disabled={submitting}
+                  disabled={submitting || scanningSlot !== null}
                   activeOpacity={0.85}
                 >
                   {submitting ? (
@@ -814,82 +1144,82 @@ export default function LtoVaultCard({
         onRequestClose={() => setViewerVisible(false)}
       >
         <View style={styles.viewerBackdrop}>
+          {/* Top Row: Title + Close Button */}
           <View style={styles.viewerHeader}>
-            <View
-              style={{
-                flexDirection: "row",
-                gap: 8,
-                paddingHorizontal: 16,
-                paddingBottom: 12,
-              }}
-            >
-              {(["cr", "or"] as LtoDocSlot[]).map((slot) => {
-                const active = viewerDoc === slot;
-                return (
-                  <TouchableOpacity
-                    key={slot}
-                    onPress={() => switchViewerDoc(slot)}
-                    style={{
-                      flex: 1,
-                      paddingVertical: 10,
-                      borderRadius: 10,
-                      alignItems: "center",
-                      backgroundColor: active
-                        ? COLORS.primary
-                        : "rgba(255,255,255,0.12)",
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        fontWeight: "700",
-                        color: active ? COLORS.darkBg : COLORS.textLight,
-                      }}
-                    >
-                      {slot === "cr"
-                        ? "Certificate of Registration (CR)"
-                        : "Official Receipt (OR)"}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
             <Text style={styles.viewerTitle}>Private OR/CR Document</Text>
             <TouchableOpacity
               style={styles.closeBtn}
               onPress={() => setViewerVisible(false)}
+              hitSlop={12}
             >
               <Ionicons name="close" size={20} color={COLORS.textDark} />
             </TouchableOpacity>
           </View>
 
+          {/* Second Row: CR / OR Switcher Tabs */}
+          <View
+            style={{
+              flexDirection: "row",
+              gap: 8,
+              paddingHorizontal: 16,
+              paddingBottom: 12,
+            }}
+          >
+            {(["cr", "or"] as LtoDocSlot[]).map((slot) => {
+              const active = viewerDoc === slot;
+              return (
+                <TouchableOpacity
+                  key={slot}
+                  onPress={() => switchViewerDoc(slot)}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    paddingHorizontal: 8,
+                    borderRadius: 10,
+                    alignItems: "center",
+                    backgroundColor: active
+                      ? COLORS.primary
+                      : "rgba(255,255,255,0.12)",
+                  }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "700",
+                      color: active ? COLORS.darkBg : COLORS.textLight,
+                    }}
+                  >
+                    {slot === "cr"
+                      ? "Certificate (CR)"
+                      : "Official Receipt (OR)"}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           <View style={styles.viewerImageWrap}>
-            {imageLoading && !imageFailed ? (
+            {imageLoading ? (
               <ActivityIndicator
                 size="large"
                 color={COLORS.primary}
                 style={{ position: "absolute", zIndex: 2 }}
               />
-            ) : null}
-
-            {record && authToken && !imageFailed ? (
+            ) : viewerImageUri ? (
               <Image
-                key={viewerDoc}
-                source={{
-                  uri: ltoApi.getImageUrl(record.id, viewerDoc),
-                  headers: { Authorization: `Bearer ${authToken}` },
-                }}
+                key={`${viewerDoc}-${record?.id}`}
+                source={{ uri: viewerImageUri }}
                 style={styles.viewerImage}
                 resizeMode="contain"
-                onLoadEnd={() => setImageLoading(false)}
                 onError={() => {
-                  setImageLoading(false);
-                  setImageFailed(true);
+                  setViewerImageUri(null);
+                  setViewerError("Unable to render private document image.");
                 }}
               />
             ) : (
               <Text style={{ color: COLORS.textLight, fontSize: 13 }}>
-                Unable to load private document image.
+                {viewerError || "Unable to load private document image."}
               </Text>
             )}
           </View>
