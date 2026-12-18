@@ -26,6 +26,7 @@ import { DEFAULT_MAP_CENTER, type MapCoordinates } from "../../config/maps";
 import { RIDER_DRAWER_GROUPS } from "../../constants/navigation";
 import { COLORS } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
+import { useNotifications } from "../../context/NotificationContext";
 import { styles } from "../../styles/home.styles";
 import type { LtoComplianceRecord } from "../../types/lto";
 import { reverseGeocodeCoordinates } from "../../utils/location";
@@ -136,6 +137,7 @@ function getBikeDisplayName(bike: Motorcycle): string {
 }
 
 export default function HomeScreen() {
+  const { unreadCount } = useNotifications();
   const { user, mechanicProfile } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -734,7 +736,7 @@ export default function HomeScreen() {
           <TouchableOpacity
             accessibilityLabel="Notifications"
             style={styles.floatingIconBtn}
-            onPress={() => {}}
+            onPress={() => router.push("/notifications" as never)}
             activeOpacity={0.85}
           >
             <Ionicons
@@ -742,7 +744,7 @@ export default function HomeScreen() {
               size={21}
               color={COLORS.textDark}
             />
-            <View style={styles.bellDot} />
+            {unreadCount > 0 ? <View style={styles.bellDot} /> : null}
           </TouchableOpacity>
         </View>
 

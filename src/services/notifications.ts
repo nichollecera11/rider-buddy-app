@@ -3,8 +3,8 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import {
-    registerDevicePushToken,
-    unregisterDevicePushToken,
+  registerDevicePushToken,
+  unregisterDevicePushToken,
 } from "../api/chat";
 
 let currentlyViewedConversationId: number | null = null;
@@ -72,6 +72,12 @@ export async function configureAndroidNotificationChannels(): Promise<void> {
       err,
     );
   }
+  await Notifications.setNotificationChannelAsync("system-alerts", {
+    name: "Account & System Alerts",
+    importance: Notifications.AndroidImportance.DEFAULT,
+    lightColor: "#FFD629",
+    sound: "default",
+  });
 }
 
 export async function registerForExpoPushNotifications(): Promise<

@@ -626,4 +626,15 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     padding: SPACING.xl,
   },
+  bellDot: {
+    position: "absolute",
+    top: 9,
+    right: 9,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: COLORS.danger,
+    borderWidth: 1.5,
+    borderColor: COLORS.cardWhite,
+  },
 });

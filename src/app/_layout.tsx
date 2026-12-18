@@ -14,6 +14,7 @@ import { queryClient } from "../api/queryClient";
 import { COLORS } from "../constants/theme";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { ChatProvider } from "../context/ChatContext";
+import { NotificationProvider } from "../context/NotificationContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -95,7 +96,9 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ChatProvider>
-          <RootLayoutNav />
+          <NotificationProvider>
+            <RootLayoutNav />
+          </NotificationProvider>
         </ChatProvider>
       </AuthProvider>
     </QueryClientProvider>

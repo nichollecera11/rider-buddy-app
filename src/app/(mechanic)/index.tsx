@@ -29,6 +29,7 @@ import RiderBuddyMap, {
 import { DEFAULT_MAP_CENTER, type MapCoordinates } from "../../config/maps";
 import { COLORS } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
+import { useNotifications } from "../../context/NotificationContext";
 import { styles } from "../../styles/mechanicDashboard.styles";
 import type { MechanicConsultation } from "../../types/mechanic";
 import { getCurrentMechanicLocation } from "../../utils/location";
@@ -87,6 +88,7 @@ function openExternalNavigation(
 }
 
 export default function MechanicDashboardScreen() {
+  const { unreadCount } = useNotifications();
   const router = useRouter();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
@@ -612,6 +614,19 @@ export default function MechanicDashboardScreen() {
               {"\u20B1"}
               {Number(walletData?.wallet.balance ?? 0).toFixed(0)}
             </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityLabel="Notifications"
+            style={styles.floatingIconBtn}
+            onPress={() => router.push("/notifications" as never)}
+            activeOpacity={0.85}
+          >
+            <Ionicons
+              name="notifications-outline"
+              size={21}
+              color={COLORS.textDark}
+            />
+            {unreadCount > 0 ? <View style={styles.bellDot} /> : null}
           </TouchableOpacity>
         </View>
 
