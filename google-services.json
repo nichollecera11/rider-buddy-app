@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1079711190722",
+    "project_id": "rider-buddy-50156",
+    "storage_bucket": "rider-buddy-50156.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1079711190722:android:e817950ea205ef3de3355b",
+        "android_client_info": {
+          "package_name": "com.riderbuddy.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSs_JOvRGHh7GdOddX07g39gm9hFskHUc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

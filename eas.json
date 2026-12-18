@@ -1,0 +1,36 @@
+{
+  "cli": {
+    "version": ">= 28.5.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development"
+    },
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://reflected-ducktail-quizzical.ngrok-free.dev/api",
+        "EXPO_PUBLIC_WS_DRIVER": "pusher",
+        "EXPO_PUBLIC_WS_KEY": "8a93fb698831660c7080",
+        "EXPO_PUBLIC_WS_CLUSTER": "ap1",
+        "EXPO_PUBLIC_WS_HOST": "192.168.100.6",
+        "EXPO_PUBLIC_WS_PORT": "8080",
+        "EXPO_PUBLIC_WS_SCHEME": "http"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production"
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
