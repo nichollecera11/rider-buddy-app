@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   Switch,
@@ -116,6 +118,19 @@ export default function SellListingScreen() {
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [brandId, setBrandId] = useState<number | null>(null);
+  const [brandModalVisible, setBrandModalVisible] = useState(false);
+  const [brandSearch, setBrandSearch] = useState("");
+
+  const selectedBrand = useMemo(
+    () => brands.find((b) => b.id === brandId) ?? null,
+    [brands, brandId],
+  );
+
+  const filteredBrands = useMemo(() => {
+    const q = brandSearch.trim().toLowerCase();
+    if (!q) return brands;
+    return brands.filter((b) => b.name.toLowerCase().includes(q));
+  }, [brands, brandSearch]);
   const [condition, setCondition] = useState<"used" | "new">("used");
   const [partType, setPartType] = useState<
     "original" | "replacement" | "aftermarket"
@@ -993,27 +1008,29 @@ export default function SellListingScreen() {
             )}
 
             <Text style={styles.fieldLabel}>Brand *</Text>
-            <View style={styles.chipRow}>
-              {brands.map((brand) => (
-                <TouchableOpacity
-                  key={brand.id}
-                  style={[
-                    styles.chip,
-                    brandId === brand.id && styles.chipActive,
-                  ]}
-                  onPress={() => setBrandId(brand.id)}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      brandId === brand.id && styles.chipTextActive,
-                    ]}
-                  >
-                    {brand.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={styles.brandDropdownTrigger}
+              onPress={() => {
+                setBrandSearch("");
+                setBrandModalVisible(true);
+              }}
+            >
+              <Text
+                style={[
+                  styles.brandDropdownText,
+                  !selectedBrand && styles.brandDropdownPlaceholder,
+                ]}
+                numberOfLines={1}
+              >
+                {selectedBrand ? selectedBrand.name : "Select brand"}
+              </Text>
+              <Ionicons
+                name="chevron-down"
+                size={18}
+                color={COLORS.textMuted}
+              />
+            </TouchableOpacity>
           </View>
 
           {/* Meetup, Location & Swap Options Card */}
@@ -1171,6 +1188,109 @@ export default function SellListingScreen() {
           )}
         </TouchableOpacity>
       </View>
+      {/* Searchable Brand Dropdown Modal */}
+      <Modal
+        visible={brandModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setBrandModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.brandModalBackdrop}
+        >
+          <TouchableOpacity
+            style={styles.brandModalBackdropTap}
+            activeOpacity={1}
+            onPress={() => setBrandModalVisible(false)}
+          />
+
+          <View style={styles.brandModalSheet}>
+            <View style={styles.brandSheetHandle} />
+
+            <View style={styles.brandModalHeader}>
+              <Text style={styles.brandModalTitle}>Select Brand</Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => setBrandModalVisible(false)}
+              >
+                <Ionicons name="close" size={22} color={COLORS.textDark} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.brandSearchBar}>
+              <Ionicons
+                name="search-outline"
+                size={17}
+                color={COLORS.textMuted}
+              />
+              <TextInput
+                value={brandSearch}
+                onChangeText={setBrandSearch}
+                placeholder="Search brand (e.g., Honda, Yamaha, Motul)..."
+                placeholderTextColor={COLORS.textMuted}
+                style={styles.brandSearchInput}
+                autoCorrect={false}
+              />
+              {brandSearch.length > 0 && (
+                <TouchableOpacity onPress={() => setBrandSearch("")}>
+                  <Ionicons
+                    name="close-circle"
+                    size={17}
+                    color={COLORS.textMuted}
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <FlatList
+              data={filteredBrands}
+              keyExtractor={(item) => String(item.id)}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.brandListContent}
+              ListEmptyComponent={
+                <Text style={styles.brandEmptyText}>
+                  No brands matched &quot;{brandSearch}&quot;
+                </Text>
+              }
+              renderItem={({ item }) => {
+                const isSelected = item.id === brandId;
+                return (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={[
+                      styles.brandOptionRow,
+                      isSelected && styles.brandOptionRowActive,
+                    ]}
+                    onPress={() => {
+                      setBrandId(item.id);
+                      setBrandModalVisible(false);
+                      setBrandSearch("");
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.brandOptionText,
+                        isSelected && styles.brandOptionTextActive,
+                      ]}
+                    >
+                      {item.name}
+                    </Text>
+                    {isSelected && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={19}
+                        color={COLORS.accentPurple}
+                      />
+                    )}
+                  </TouchableOpacity>
+                );
+              }}
+            />
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }

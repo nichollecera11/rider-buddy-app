@@ -397,7 +397,11 @@ export const shopStyles = StyleSheet.create({
     textTransform: "uppercase",
   },
   outOfStockOverlay: {
-    ...StyleSheet.absoluteFill,
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     backgroundColor: "rgba(24, 22, 27, 0.52)",
     alignItems: "center",
     justifyContent: "center",

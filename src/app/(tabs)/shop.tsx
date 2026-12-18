@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -388,6 +389,64 @@ export default function ShopScreen() {
           })
         }
       >
+        <View style={styles.tileImageWrap}>
+          {thumbUrl ? (
+            <Image
+              source={{ uri: thumbUrl }}
+              style={styles.tileImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.tileImagePlaceholder}>
+              <Ionicons
+                name="cube-outline"
+                size={32}
+                color={COLORS.accentPurple}
+              />
+            </View>
+          )}
+
+          {item.fits_garage_bike === true && item.in_stock && (
+            <View style={styles.fitsOverlayBadge}>
+              <Ionicons
+                name="checkmark-circle"
+                size={11}
+                color={COLORS.primary}
+              />
+              <Text style={styles.fitsOverlayText}>Fits bike</Text>
+            </View>
+          )}
+
+          {item.is_open_for_swap && item.in_stock && (
+            <View style={styles.swapOverlayBadge}>
+              <Text style={styles.swapOverlayText}>Swap OK</Text>
+            </View>
+          )}
+
+          {isMotorcycle && item.in_stock && (
+            <View style={styles.motoOverlayBadge}>
+              <Ionicons
+                name="bicycle-outline"
+                size={10}
+                color={COLORS.primary}
+              />
+              <Text style={styles.motoOverlayText}>
+                {item.motorcycle_specs?.year_model
+                  ? String(item.motorcycle_specs.year_model)
+                  : "Moto"}
+              </Text>
+            </View>
+          )}
+
+          {!item.in_stock && (
+            <View style={styles.outOfStockOverlay}>
+              <View style={styles.outOfStockPill}>
+                <Text style={styles.outOfStockText}>Sold out</Text>
+              </View>
+            </View>
+          )}
+        </View>
+
         <View style={styles.tileCaption}>
           <View style={styles.tilePriceRow}>
             <Text style={styles.tilePrice} numberOfLines={1}>
@@ -400,7 +459,7 @@ export default function ShopScreen() {
             )}
           </View>
 
-          <Text style={styles.tileTitle} numberOfLines={2}>
+          <Text style={styles.tileTitle} numberOfLines={1}>
             {item.part_name}
           </Text>
 
@@ -430,30 +489,6 @@ export default function ShopScreen() {
               />
             )}
           </View>
-        </View>
-
-        <View style={styles.tileShopMetaRow}>
-          <Text style={styles.tileShopMeta} numberOfLines={1}>
-            {isMotorcycle
-              ? [
-                  item.motorcycle_specs?.odometer_km != null
-                    ? `${item.motorcycle_specs.odometer_km.toLocaleString("en-PH")} km`
-                    : null,
-                  item.location || "CDO",
-                ]
-                  .filter(Boolean)
-                  .join(" \u2022 ")
-              : isRiderListing
-                ? `${item.condition} \u2022 ${item.location || "CDO"}`
-                : item.seller_info?.shop_name || "CDO Partner Shop"}
-          </Text>
-          {!isRiderListing && item.seller_info?.is_verified && (
-            <Ionicons
-              name="checkmark-circle"
-              size={12}
-              color={COLORS.success}
-            />
-          )}
         </View>
       </Pressable>
     );
